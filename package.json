@@ -1,0 +1,16 @@
+{
+  "name": "zuromu.github.io",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=book.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "opentype.js": "^2.0.2",
+    "three": "^0.188.0"
+  }
+}

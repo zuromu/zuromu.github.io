@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" class="flat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahmad Hoesin, computer science student and developer</title>
+<meta name="description" content="Ahmad Hoesin is a computer science student at Universitas Indonesia who builds small tools and contributes to open source. Looking for an internship.">
+<link rel="canonical" href="https://zuromu.github.io/">
+<meta property="og:title" content="Ahmad Hoesin">
+<meta property="og:description" content="Computer science student at Universitas Indonesia. Builds small tools, contributes to open source, looking for an internship.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zuromu.github.io/">
+<meta property="og:image" content="https://zuromu.github.io/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff7f5c">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dela.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (window.WebGL2RenderingContext) document.documentElement.className = ""; // the plain page is the default, the book needs WebGL</script>
+<link rel="stylesheet" href="style.css?v=4">
+<script type="module" src="book.js?v=4" onerror="document.documentElement.className = 'flat'"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Ahmad Hoesin",
+  "alternateName": "zuromu",
+  "url": "https://zuromu.github.io/",
+  "jobTitle": "Computer science student",
+  "affiliation": { "@type": "CollegeOrUniversity", "name": "Universitas Indonesia" },
+  "sameAs": ["https://github.com/zuromu", "https://www.linkedin.com/in/ahmadhoesin/"]
+}
+</script>
+</head>
+<body>
+<nav aria-label="Pages">
+  <a href="#sceleton">Sceleton</a>
+  <a href="#dropdone">Dropdone</a>
+  <a href="#open-source">Open source</a>
+  <a href="#about">About</a>
+  <a href="#contact">Contact</a>
+</nav>
+
+<canvas aria-hidden="true"></canvas>
+
+<main>
+  <section id="cover">
+    <h1>Ahmad Hoesin builds small tools that fix annoying things</h1>
+    <p data-paper>This portfolio is a pop-up book. Scroll, or grab a page and turn it yourself.</p>
+    <button class="cut" type="button" data-next data-paper>Open the book</button>
+  </section>
+
+  <section id="hello">
+    <h2>Hi, I’m looking for an internship</h2>
+    <p>I’m a second-year computer science student at Universitas Indonesia. I’d like to work in software engineering, DevOps or anything close to it.</p>
+    <p>The next pages are two tools I made, a town of projects I helped fix, and a basketball court.</p>
+    <p class="row"><a href="https://www.linkedin.com/in/ahmadhoesin/">LinkedIn</a> <a href="https://github.com/zuromu">GitHub</a></p>
+  </section>
+
+  <section id="sceleton">
+    <h2>Sceleton tells students what’s due before it’s late</h2>
+    <p>My faculty’s Moodle has every deadline, but it’s easy to miss one. This browser extension shows the next two weeks, reminds you in time and tells you when a lecturer uploads something new. It never sees your password.</p>
+    <button class="photo" type="button" aria-label="Enlarge the Sceleton screenshot"><img src="img/sceleton-small.webp" data-full="img/sceleton.webp" width="1130" height="740" alt="The Sceleton dashboard, with a two week strip of deadlines and a list of what is due next"></button>
+    <p class="small">JavaScript, for Edge and Chrome. Open source under MIT.</p>
+    <p class="row"><a href="https://github.com/zuromu/sceleton">Code</a> <a href="https://github.com/zuromu/sceleton/releases/latest">Download</a></p>
+  </section>
+
+  <section id="dropdone" class="light">
+    <h2>Dropdone is a short list, one click away in the Mac menu bar</h2>
+    <p>Most to-do apps want a whole window. This one drops down, shows how many things are left and gets out of the way. Wrong clicks can be undone and everything stays on your Mac. <span data-paper>The paper one works too, so tick something off.</span></p>
+    <button class="photo" type="button" aria-label="Enlarge the Dropdone screenshot"><img src="img/dropdone.webp" data-full="img/dropdone.webp" width="806" height="520" loading="lazy" alt="The Dropdone list open under the Mac menu bar, with four items left"></button>
+    <p class="small">Swift, for macOS 26 and later. Open source under MIT.</p>
+    <p class="row"><a href="https://github.com/zuromu/dropdone">Code</a> <a href="https://github.com/zuromu/dropdone/releases/latest">Download</a></p>
+  </section>
+
+  <section id="open-source" class="light">
+    <h2>15 of my pull requests were merged into 11 open source projects</h2>
+    <p>All of them in December 2026. Each house is a project and each lit window is one pull request. In six of them the maintainers added commits of their own. <span data-paper>Tap a house to see what I fixed.</span></p>
+    <dl class="merged">
+      <div data-house="pipx"><dt>pipx</dt>
+        <dd><a href="https://github.com/pypa/pipx/pull/2662">When a script install stops halfway, the next run starts clean</a></dd>
+        <dd><a href="https://github.com/pypa/pipx/pull/2649">Dropping an editable flag drops its path too</a></dd>
+        <dd><a href="https://github.com/pypa/pipx/pull/2648">Unprintable characters in package names are shown safely</a></dd></div>
+      <div data-house="mermaid"><dt>Mermaid</dt>
+        <dd><a href="https://github.com/mermaid-js/mermaid/pull/9297">Blank lines before a second front-matter fence are read correctly</a></dd></div>
+      <div data-house="delta"><dt>delta</dt>
+        <dd><a href="https://github.com/dandavison/delta/pull/2389">Opening a single patch file shows it as a diff</a></dd></div>
+      <div data-house="rust-url"><dt>rust-url</dt>
+        <dd><a href="https://github.com/servo/rust-url/pull/1214">Setting a host to a lone colon, tab or line break follows the standard</a></dd></div>
+      <div data-house="openchamber"><dt>OpenChamber</dt>
+        <dd><a href="https://github.com/openchamber/openchamber/pull/8791">Event streams are closed when reading them fails</a></dd>
+        <dd><a href="https://github.com/openchamber/openchamber/pull/8786">Closing a tunnel cleans up its window listener</a></dd></div>
+      <div data-house="waveform"><dt>waveform-playlist</dt>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1308">Mono spectrograms use the full mix, not only the first channel</a></dd>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1307">Moving a player while its source is set loads the audio once</a></dd></div>
+      <div data-house="trybuild"><dt>trybuild</dt>
+        <dd><a href="https://github.com/dtolnay/trybuild/pull/357">Numbers in Cargo profiles stay numbers in the Cargo.toml it writes</a></dd></div>
+      <div data-house="skill-scanner"><dt>skill-scanner</dt>
+        <dd><a href="https://github.com/cisco-ai-defense/skill-scanner/pull/368">A dangerous delete can’t pass just because a name contains “tmp”</a></dd></div>
+      <div data-house="dill"><dt>dill</dt>
+        <dd><a href="https://github.com/uqfoundation/dill/pull/874">Saving a function skips a slow check it never needed</a></dd></div>
+      <div data-house="zip2"><dt>zip2</dt>
+        <dd><a href="https://github.com/zip-rs/zip2/pull/1396">The fuzzer’s path limit counts the ZIP64 field</a></dd></div>
+      <div data-house="fallow"><dt>fallow</dt>
+        <dd><a href="https://github.com/fallow-rs/fallow/pull/7187">Automatic dependency updates can merge themselves again</a></dd></div>
+    </dl>
+  </section>
+
+  <section id="about" class="light">
+    <h2>I build tools I need, then test and release them for others</h2>
+    <p>Both of my apps run their tests on every change. Sceleton is tested in a real browser against a fake Moodle, so nobody needs an account to work on it. I work in Python, JavaScript, Java and Swift, and I design in Figma. My English is IELTS 8.0.</p>
+    <p>Before university I captained my school’s basketball team and was its first student to play in the DBL, Indonesia’s high school league, three years in a row. <span data-paper>The ball is yours, tap it.</span></p>
+    <ul class="years">
+        <li><span>2025 to now</span> Computer Science, international program, Universitas Indonesia</li>
+        <li><span>2025</span> UI/UX Designer, BEM Fasilkom UI</li>
+        <li><span>2025</span> Volunteer mentor, Open House Fasilkom UI</li>
+        <li><span>2022 to 2025</span> Captain, basketball club, Global Islamic School</li>
+      </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Looking for an intern?</h2>
+    <p>The quickest way to reach me is a message on LinkedIn.</p>
+    <a class="cut" href="https://www.linkedin.com/in/ahmadhoesin/">Message me on LinkedIn</a>
+    <p class="row"><a href="https://github.com/zuromu">GitHub</a> <a href="#cover" data-paper>Close the book</a></p>
+  </section>
+</main>
+
+<div class="turn">
+  <button type="button" data-prev aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" data-next aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+
+<dialog aria-label="Screenshot"><img alt=""></dialog>
+</body>
+</html>
