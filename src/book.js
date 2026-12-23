@@ -73,8 +73,8 @@ export function createBook(spreads, cover) {
   const ease = t => t * t * (3 - 2 * t), rightY = i => bottom + T * (N - i + 1), leftY = i => T * (i + 1) + 0.004;
   return {
     root, leaves, count: N,
-    // p: 0 is closed, k is spread k lying open
-    turn(p) {
+    // p: 0 is closed, k is spread k lying open. level: 1 brings the left page to the height of the right one
+    turn(p, level = 0) {
       const angle = i => ease(Math.min(1, Math.max(0, p - i))) * Math.PI;
       leaves.forEach(({ g, f, b }, i) => {
         const a = angle(i), k = a / Math.PI;
@@ -91,7 +91,9 @@ export function createBook(spreads, cover) {
         // open between leaf i (left) and leaf i+1 (right)
         const left = angle(i), right = i + 1 < N ? angle(i + 1) : 0;
         s.pose(right, left);
-        const yl = leaves[i].g.position.y, yr = i + 1 < N ? leaves[i + 1].g.position.y : bottom + T / 2;
+        const yr = i + 1 < N ? leaves[i + 1].g.position.y : bottom + T / 2;
+        if (level && i === Math.round(p) - 1) leaves[i].g.position.y += (yr - leaves[i].g.position.y) * level;
+        const yl = leaves[i].g.position.y;
         s.group.position.y = (yl + yr + T) / 2;
       });
       const lean = Math.PI / 2 * ease(Math.min(1, p));

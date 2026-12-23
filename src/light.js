@@ -32,6 +32,8 @@ export function createStage(canvas, { small }) {
   const KEY = new THREE.Vector3(-3.4, 5.6, 4.6).normalize(), PI = Math.PI;
   const mood = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff') };
   const ref = { value: 1 };
+  // a lens instead of a pinhole: how wide it is, and the point it is focused on
+  const lens = { r: 0, focus: new THREE.Vector3() }, eye = new THREE.Vector3(), turn = new THREE.Quaternion(), side = new THREE.Vector3();
 
   const table = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-PI / 2), dress(new THREE.MeshLambertMaterial({ color: 0xffffff }), ref));
   table.receiveShadow = true; scene.add(table);
@@ -50,7 +52,8 @@ export function createStage(canvas, { small }) {
   const flat = new THREE.Camera();
 
   const TOTAL = small ? 72 : 110, QUIET = 20;
-  let n = 0, w = 1, h = 1, view = [0, 0, 1];
+  const total = () => lens.r ? TOTAL * 1.6 : TOTAL, quiet = () => lens.r ? 44 : QUIET;   // blur needs more pictures than shadows do
+  let n = 0, w = 1, h = 1, dots = 1, view = [0, 0];
   const aim = (l, v) => { l.position.copy(v).multiplyScalar(11).add(l.target.position); };
   const look = (jx, jy) => camera.setViewOffset(w, h, view[0] + jx, view[1] + jy, w, h);
   const v = new THREE.Vector3(), v0 = new THREE.Vector3(), r2 = i => [(0.5 + i * 0.7548776662) % 1, (0.5 + i * 0.5698402910) % 1];
@@ -63,15 +66,16 @@ export function createStage(canvas, { small }) {
   // how bright an empty table is under these exact lights, so the page background stays its true colour
   const empty = (k, s) => { ref.value = (mood.key * k + mood.sky * s + mood.fill) * mood.tint.g; };
   return {
-    gl, scene, camera, mood, table, bg: show.u.bg.value,
-    size(cw, ch, dpr, shiftX, shiftY) {
-      w = Math.round(cw * dpr); h = Math.round(ch * dpr); view = [-shiftX * dpr, -shiftY * dpr];
+    gl, scene, camera, mood, table, lens, bg: show.u.bg.value,
+    shift(x, y) { view = [-x * dots, -y * dots]; },
+    size(cw, ch, dpr) {
+      dots = dpr; w = Math.round(cw * dpr); h = Math.round(ch * dpr);
       gl.setSize(w, h, false); for (const t of [live, one, sum, next]) t.setSize(w, h);
       camera.aspect = w / h; n = 0;
     },
     frame(moving) {
       if (moving) n = 0;
-      if (n >= TOTAL) return false;
+      if (n >= total()) return false;
       lights();
       if (n === 0) {
         aim(key, KEY); sky.visible = false; hemi.intensity = mood.sky * 2 / 3 * PI; look(0, 0); empty(KEY.y, 2 / 3);
@@ -87,18 +91,24 @@ export function createStage(canvas, { small }) {
         aim(sky, v.set(Math.cos(p) * e, Math.sqrt(1 - e * e), Math.sin(p) * e));
         empty(v0.y, v.y);
         look(r2(n + 77)[0] - 0.5, r2(n + 77)[1] - 0.5);
+        if (lens.r) {   // look at the same point from another spot on the glass
+          const g = r2(n + 153), a = g[0] * 2 * PI, far = Math.sqrt(g[1]) * lens.r;
+          eye.copy(camera.position); turn.copy(camera.quaternion);
+          camera.position.add(side.set(Math.cos(a) * far, Math.sin(a) * far, 0).applyQuaternion(turn)); camera.lookAt(lens.focus); camera.updateMatrixWorld();
+        }
         gl.setRenderTarget(one); gl.render(scene, camera);
+        if (lens.r) { camera.position.copy(eye); camera.quaternion.copy(turn); camera.updateMatrixWorld(); }
         mix.u.a.value = sum.texture; mix.u.b.value = one.texture; mix.u.k.value = 1 / n;
         gl.setRenderTarget(next); gl.render(mix, flat); [sum, next] = [next, sum];
         n++;
       }
       show.u.b.value = sum.texture;
-      const t = Math.min(1, Math.max(0, (n - QUIET) / 40)); show.u.k.value = t * t * (3 - 2 * t);
+      const t = Math.min(1, Math.max(0, (n - quiet()) / 40)); show.u.k.value = t * t * (3 - 2 * t);
       gl.setRenderTarget(null); gl.render(show, flat);
       return true;
     },
     wake() { n = 0; },
     read(which) { const b = new Uint16Array(4), t = which ? sum : live; gl.readRenderTargetPixels(t, 60, h - 60, 1, 1, b); return [...b].map(THREE.DataUtils.fromHalfFloat); },
-    get settled() { return n >= TOTAL; },
+    get settled() { return n >= total(); },
   };
 }

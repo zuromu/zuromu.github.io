@@ -16,6 +16,16 @@ const BG = ['#ff7f5c', '#f6b93b', '#8cc8ec', '#5f3f9c', '#0f1838', '#16736a', '#
 const LIGHT = [0, 0, 0, 1, 1, 1, 0];
 const DAY = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff') }, NIGHT = { key: 0.36, sky: 0.36, fill: 0.13, tint: new THREE.Color('#b9c8ff') };
 
+// where a paper person would stand on each page, and what they look at
+const VIEWS = [
+  { at: [0.15, 0.42, 2.15], to: [-0.1, 0.85, 0], fov: 60 },
+  { at: [0, 0.5, 2.3], to: [0, 0.7, 0], fov: 54 },
+  { at: [0, 0.5, 2.3], to: [0, 0.8, 0], fov: 54 },
+  { at: [0.1, 0.3, 1.95], to: [0, 0.95, -0.4], fov: 62 },
+  { at: [0.3, 0.42, 2.0], to: [0, 1.0, -0.6], fov: 58 },
+  { at: [0.2, 0.45, 2.3], to: [0, 0.95, 0], fov: 54 },
+];
+
 function start() {
   const stage = createStage(canvas, { small: innerWidth < 760 }), { camera, mood } = stage;
   const { spreads, extra } = createSpreads(), book = createBook(spreads, cover());
@@ -29,19 +39,34 @@ function start() {
     const w = innerWidth, h = canvas.clientHeight, turned = box.w > 1 && box.w !== w, keep = here();
     // four pictures of the whole canvas are kept in memory, so very large screens get fewer pixels
     const dpr = Math.min(sharp, devicePixelRatio, Math.sqrt(4e6 / (w * h))), left = wide ? sections[0].getBoundingClientRect().right + 24 : 0;
-    if (box.w !== w || box.h !== h || box.dpr !== dpr || box.left !== left) stage.size(w, h, dpr, left / 2, wide ? 0 : h * 0.02);
-    box = { w, h, dpr, left, free: w - left };
+    if (box.w !== w || box.h !== h || box.dpr !== dpr) stage.size(w, h, dpr);
+    // book: the height of the picture with the words next to it. On a phone, stepping inside makes the canvas taller
+    box = { w, h, dpr, left, free: w - left, book: wide || !root.classList.contains('inside') ? h : h * 0.44 };
     measure(); wake();
     if (turned && !hold) { stopGlide(); scrollTo(0, tops[keep]); p = keep; }   // a rotated phone stays on its page
   }
-  const from = new THREE.Vector3();
+  const from = new THREE.Vector3(), aimed = new THREE.Vector3(), dir = new THREE.Vector3();
+  // in: how far the camera has gone down into the page, full: how far the page has filled the screen
+  const eye = { in: 0, full: 0, x: 0, y: 0, tx: 0, ty: 0 };
   function stand(p) {
-    const f = p - Math.floor(p), shut = 1 - smooth(clamp(p, 0, 1)), span = 2 * Math.tan(camera.fov / 2 * Math.PI / 180);
-    const need = Math.max(7.35 * box.h / (span * box.free), (wide ? 5.7 : 5.3) * box.h / (span * box.h));
+    const f = p - Math.floor(p), shut = 1 - smooth(clamp(p, 0, 1)), lens = Math.tan(13 * Math.PI / 180), span = 2 * lens;
+    const need = Math.max(7.35 * box.book / (span * box.free), (wide ? 5.7 : 5.3) / span);
     const d = need * lerp(1, 0.92, shut), yaw = Math.sin(f * Math.PI) * 0.1 - shut * 0.32;
     from.set(Math.sin(yaw) * 0.8, lerp(0.6, 0.8, shut), Math.cos(yaw) * 0.8).normalize();
     camera.position.copy(from).multiplyScalar(d); camera.position.y += lerp(0.78, 0.1, shut);
-    camera.lookAt(0, lerp(0.78, 0.1, shut), 0); camera.updateMatrixWorld();
+    aimed.set(0, lerp(0.78, 0.1, shut), 0);
+    const k = eye.in, v = VIEWS[clamp(Math.round(p), 1, VIEWS.length) - 1], out = 1 - eye.full;
+    let open = lens * box.h / box.book;
+    if (k) {
+      const tall = box.h > box.w * 1.1, turned = eye.x * -0.62, nod = eye.y * 0.3;
+      from.set(...v.at); from.x += eye.x * 0.3; from.y += eye.y * 0.12;
+      dir.set(...v.to).sub(from); const flat = Math.hypot(dir.x, dir.z), a = Math.atan2(dir.x, -dir.z) - turned, up = Math.atan2(dir.y, flat) + nod;
+      dir.set(Math.sin(a) * Math.cos(up), Math.sin(up), -Math.cos(a) * Math.cos(up)).multiplyScalar(3).add(from);
+      camera.position.lerp(from, k); aimed.lerp(dir, k); open = lerp(open, Math.tan((tall ? v.fov + 14 : v.fov) / 2 * Math.PI / 180), k);
+    }
+    camera.fov = 2 * Math.atan(open) * 180 / Math.PI; camera.near = 0.04 ** k; stage.lens.r = k > 0.99 ? 0.02 : 0;
+    stage.shift(box.left / 2 * out, wide ? 0 : (box.book * 0.02 - (box.h - box.book) / 2) * out);
+    camera.lookAt(aimed); camera.updateMatrixWorld();
   }
 
   // ---- scroll position <-> page
@@ -206,7 +231,7 @@ function start() {
     for (const n of ['key', 'sky', 'fill']) mood[n] = lerp(DAY[n], NIGHT[n], night); mood.tint.lerpColors(DAY.tint, NIGHT.tint, night);
     const swept = smooth(clamp(p / 0.7, 0, 1));
     for (const s of scraps) { const { x, y, turn } = s.userData; s.visible = p < 0.7; s.position.x = x * (1 + swept * 1.6); s.position.z = y * (1 + swept * 1.6); s.rotation.y = turn + swept * Math.sign(x) * 0.9; }
-    evening(); book.turn(p + lift);
+    evening(); book.turn(p + lift, eye.in);
     for (const s of spreads) for (const q of s.pieces) if (q.lift) { q.mesh.matrix.elements[13] += q.lift; }
     const open = n => smooth(clamp((1 - Math.abs(p - n) - 0.72) / 0.28, 0, 1));
     ball.scale.setScalar(Math.max(0.001, open(5))); plane.scale.setScalar(Math.max(0.001, open(6)));
@@ -218,6 +243,13 @@ function start() {
       $('meta[name=theme-color]').content = `#${BG[now].getHexString()}`;
     }
   }
+  // focus on whatever the pointer is on, like tapping the screen of a camera
+  let sharpAt = false;
+  function focus() {
+    sharpAt = true; ray.setFromCamera(mouse, camera); camera.getWorldDirection(dir);
+    const hit = ray.intersectObject(book.root, true).find(q => q.object.visible);
+    stage.lens.focus.copy(camera.position).addScaledVector(dir, clamp(hit ? hit.distance * ray.ray.direction.dot(dir) : 3, 0.5, 5));
+  }
   let last = 0, slow = 0;
   function frame(t) {
     requestAnimationFrame(frame);
@@ -226,12 +258,13 @@ function start() {
     let moving = awake; awake = false;
     if (!hold?.moved) { const to = pageAt(scrollY), d = to - p; if (Math.abs(d) > 0.0004) { p = calm || glide ? to : p + d * (1 - Math.exp(-dt / 65)); moving = true; } else if (d) { p = to; moving = true; } }
     for (const a of [...acts]) { const k = clamp((t - a.t0) / a.ms, 0, 1); a.step(k); moving = true; if (k === 1) { acts.delete(a); a.done?.(); awake = true; } }
-    if (moving) draw();
+    if (moving) { draw(); sharpAt = false; } else if (eye.in && !sharpAt) focus();
     // a slow page turn, below 30 frames a second: fewer pixels from now on
     slow = moving && dt > 34 ? slow + dt : 0; if (slow > 700 && box.dpr >= 1) { sharp = box.dpr * 0.75; slow = 0; resize(); }
     stage.frame(moving);
   }
 
+  if (new URLSearchParams(location.search).has('dev')) window.dev = { eye, mouse, stage, wake, resize, VIEWS, go: i => { scrollTo(0, tops[i]); p = i; wake(); } };
   board(0); addEventListener('resize', resize); canvas.addEventListener('webglcontextrestored', wake);
   // tabbing to a link opens the page it is on and keeps it clear of the book
   $('main').addEventListener('focusin', e => {
