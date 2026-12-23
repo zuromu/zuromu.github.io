@@ -249,8 +249,8 @@ function start() {
     if (dipped || within || p < 0.12) return; dipped = true; if (p > 0.6) return;
     root.classList.add('dipping');   // the words wait until you have stepped back
     move = act(3400, t => {
-      eye.in = eye.full = smooth(clamp(t / 0.3, 0, 1)) * (1 - smooth(clamp((t - 0.55) / 0.45, 0, 1)));
-      if (t > 0.8) root.classList.remove('dipping');
+      eye.in = eye.full = smooth(clamp(t / 0.3, 0, 1)) * (1 - smooth(clamp((t - 0.55) / 0.45, 0, 1))) * clamp(1 - (p - 1) * 2, 0, 1);   // turning on ends it
+      if (t > 0.8 || p > 1.05) root.classList.remove('dipping');
     }, () => { move = null; });
   }
   const swing = new THREE.Vector3();
@@ -308,8 +308,9 @@ function start() {
   let sharpAt = false;
   function focus() {
     sharpAt = true; ray.setFromCamera(mouse, camera); camera.getWorldDirection(dir);
-    const hit = ray.intersectObject(book.root, true).find(q => q.object.visible);
-    stage.lens.focus.copy(camera.position).addScaledVector(dir, clamp(hit ? hit.distance * ray.ray.direction.dot(dir) : 3, 0.5, 5));
+    const hit = ray.intersectObject(spreads[Math.round(p) - 1].group, true).find(q => q.object.visible), { origin, direction } = ray.ray;
+    const far = Math.min(hit?.distance ?? 9, direction.y < 0 ? origin.y / -direction.y : 9);   // the thing itself, or the page under it
+    stage.lens.focus.copy(camera.position).addScaledVector(dir, clamp(far === 9 ? 3 : far * direction.dot(dir), 0.5, 5));
   }
   let last = 0, slow = 0, side = -1;
   function frame(t) {
