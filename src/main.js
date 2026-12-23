@@ -19,12 +19,12 @@ const DAY = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff')
 
 // where a paper person would stand on each page, and what they look at
 const VIEWS = [
-  { at: [0.5, 0.36, 2.75], to: [0, 0.95, 0], fov: 62 },
+  { at: [-1.95, 0.5, 2.05], to: [0.25, 0.68, -0.3], fov: 62 },
   { at: [0.45, 0.34, 2.4], to: [0, 1.0, 0], fov: 62 },
   { at: [-0.35, 0.5, 2.6], to: [0.05, 1.05, 0], fov: 58 },
   { at: [0.1, 0.3, 1.95], to: [0, 0.95, -0.4], fov: 62 },
   { at: [0.3, 0.42, 2.0], to: [0, 1.0, -0.6], fov: 58 },
-  { at: [-0.4, 0.4, 2.4], to: [0.05, 1.1, 0], fov: 58 },
+  { at: [-1.6, 0.35, 1.95], to: [0.15, 1.05, -0.2], fov: 60 },
 ];
 
 function start() {
@@ -231,7 +231,7 @@ function start() {
   function step(go) {
     if (go === within || (go && here() === 0)) return;
     stopGlide(); if (go && Math.abs(p - here()) > 0.001) { scrollTo(0, tops[here()]); p = here(); }
-    within = go; say(); sound.step(); $('main').inert = go; canvas.style.cursor = '';
+    within = go; root.classList.remove('dipping'); say(); sound.step(); $('main').inert = go; canvas.style.cursor = '';
     if (go) { root.classList.add('inside'); resize(); eye.x = eye.tx = eye.y = eye.ty = 0; }
     root.classList.toggle('leaving', !go); stepper.lastElementChild.textContent = go ? 'Step back' : 'Step inside'; stepper.setAttribute('aria-pressed', go);
     const a = eye.in, b = eye.full; if (move) acts.delete(move);
@@ -247,7 +247,11 @@ function start() {
   let dipped = calm || pageAt(scrollY) > 0;
   function dip() {
     if (dipped || within || p < 0.12) return; dipped = true; if (p > 0.6) return;
-    move = act(3300, t => { eye.in = smooth(clamp(t / 0.3, 0, 1)) * (1 - smooth(clamp((t - 0.55) / 0.45, 0, 1))); }, () => { move = null; });
+    root.classList.add('dipping');   // the words wait until you have stepped back
+    move = act(3400, t => {
+      eye.in = eye.full = smooth(clamp(t / 0.3, 0, 1)) * (1 - smooth(clamp((t - 0.55) / 0.45, 0, 1)));
+      if (t > 0.8) root.classList.remove('dipping');
+    }, () => { move = null; });
   }
   const swing = new THREE.Vector3();
   function shine() {   // the torch: a little beside the eye, so that things throw a shadow you can see
@@ -255,7 +259,7 @@ function start() {
     const r = ray.ray, far = lerp((-0.3 - r.origin.z) / Math.min(-0.01, r.direction.z), 2.6, eye.in);
     stage.torch.target.position.copy(r.origin).addScaledVector(r.direction, far); stage.torch.target.position.y = Math.max(0, stage.torch.target.position.y);
     stage.torch.position.set(1.5 - hand.x * 0.9, 1.7, 5.2).lerp(swing.set(0.55, 0.12, 0.1).applyQuaternion(camera.quaternion).add(camera.position), eye.in);
-    stage.torch.angle = lerp(0.3, 0.42, eye.in);
+    stage.torch.angle = lerp(0.3, 0.42, eye.in); stage.torch.distance = lerp(9, 7, eye.in);   // it does not reach the table behind the book
   }
 
   // ---- buttons, links and keys
@@ -272,7 +276,7 @@ function start() {
   $$('[data-house]').forEach(e => { const h = extra.houses.find(q => q.name === e.dataset.house); e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && !h.lift) hop(h); }); });
 
   // ---- every frame
-  const nav = $('nav'), turnBar = $('.turn'), links = $$('nav a'), bg = stage.bg, [prev, next] = $$('.turn button');
+  const links = $$('nav a'), bg = stage.bg, prev = $('[data-prev]'), next = $('[data-next]');
   let shown = -1, lit = 0;
   // the town goes dark when you leave, and its windows come on one by one when you arrive
   function evening() {
@@ -338,7 +342,7 @@ function start() {
   // the cover breathes once, so you can see that it opens
   if (!calm && p === 0) setTimeout(() => act(1500, t => { lift = p < 0.01 ? Math.sin(t * Math.PI) ** 2 * 0.2 : 0; }, () => { lift = 0; }), 700);
   requestAnimationFrame(frame);
-  if (location.search === '?lab') window.lab = { eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
+  if (location.search === '?lab') window.lab = { VIEWS, eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
 }
 
 const dialog = $('dialog');
