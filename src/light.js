@@ -27,10 +27,14 @@ export function createStage(canvas, { small }) {
     l.target.position.set(0, 0.6, 0); scene.add(l, l.target); return l;
   };
   const key = lamp(small ? 1536 : 2048), sky = lamp(1024);
+  // a torch in the reader's hand, for when the lamp is off
+  const torch = new THREE.SpotLight('#ffdca6', 1, 0, 0.4, 0.9, 0), held = new THREE.Vector3(); torch.castShadow = true; torch.visible = false;
+  torch.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); torch.shadow.camera.near = 0.1; torch.shadow.camera.far = 14; torch.shadow.normalBias = 0.012; torch.shadow.bias = -0.0006;
+  scene.add(torch, torch.target);
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), fill = new THREE.AmbientLight(0xffffff, 1);
   scene.add(hemi, fill);
   const KEY = new THREE.Vector3(-3.4, 5.6, 4.6).normalize(), PI = Math.PI;
-  const mood = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff') };
+  const mood = { key: 0.98, sky: 0.56, fill: 0.14, torch: 0, tint: new THREE.Color('#ffffff') };
   const ref = { value: 1 };
   // a lens instead of a pinhole: how wide it is, and the point it is focused on
   const lens = { r: 0, focus: new THREE.Vector3() }, eye = new THREE.Vector3(), turn = new THREE.Quaternion(), side = new THREE.Vector3();
@@ -42,13 +46,13 @@ export function createStage(canvas, { small }) {
   const live = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4 }), one = new THREE.WebGLRenderTarget(4, 4, opt);
   let sum = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false }), next = sum.clone();
   const mix = quad(`uniform sampler2D a, b; uniform float k; void main() { gl_FragColor = mix(texture2D(a, uvv), texture2D(b, uvv), k); }`, { a: { value: null }, b: { value: null }, k: { value: 1 } });
-  const show = quad(`uniform sampler2D a, b; uniform float k; uniform vec3 bg;
+  const show = quad(`uniform sampler2D a, b; uniform float k, most; uniform vec3 bg;
     void main() {
       vec4 c = mix(texture2D(a, uvv), texture2D(b, uvv), k);
-      vec3 l = c.rgb + bg * pow(vec3(min(c.a, 1.02)), vec3(1.) + (1. - bg) * .25);
+      vec3 l = c.rgb + bg * pow(vec3(min(c.a, most)), vec3(1.) + (1. - bg) * .25);
       vec3 s = mix(l * 12.92, 1.055 * pow(max(l, 0.), vec3(1. / 2.4)) - .055, step(.0031308, l));
       gl_FragColor = vec4(s + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255., 1.);
-    }`, { a: { value: live.texture }, b: { value: null }, k: { value: 0 }, bg: { value: new THREE.Color() } });
+    }`, { a: { value: live.texture }, b: { value: null }, k: { value: 0 }, bg: { value: new THREE.Color() }, most: { value: 1.02 } });
   const flat = new THREE.Camera();
 
   const TOTAL = small ? 72 : 110, QUIET = 20;
@@ -62,11 +66,13 @@ export function createStage(canvas, { small }) {
     const m = mood;
     key.color.copy(m.tint); sky.color.copy(m.tint); hemi.color.copy(m.tint); hemi.groundColor.copy(m.tint).multiplyScalar(0.05); fill.color.copy(m.tint);
     key.intensity = m.key * PI; fill.intensity = m.fill * PI;
+    torch.intensity = m.torch * PI; torch.visible = m.torch > 0; key.visible = m.key > 0; held.copy(torch.position);
+    show.u.most.value = 1.02 + m.torch * 6;   // the torch makes the table brighter than the page colour
   }
   // how bright an empty table is under these exact lights, so the page background stays its true colour
   const empty = (k, s) => { ref.value = (mood.key * k + mood.sky * s + mood.fill) * mood.tint.g; };
   return {
-    gl, scene, camera, mood, table, lens, bg: show.u.bg.value,
+    gl, scene, camera, mood, table, lens, torch, bg: show.u.bg.value,
     shift(x, y) { view = [-x * dots, -y * dots]; },
     size(cw, ch, dpr) {
       dots = dpr; w = Math.round(cw * dpr); h = Math.round(ch * dpr);
@@ -85,6 +91,7 @@ export function createStage(canvas, { small }) {
         // the lamp is a disc, not a point
         const q = a * 2 * PI, s = Math.sqrt(b) * 0.085;
         aim(key, v0.set(KEY.x + Math.cos(q) * s, KEY.y, KEY.z + Math.sin(q) * s).normalize());
+        if (torch.visible) torch.position.set(held.x + Math.cos(q) * s * 0.8, held.y + Math.sin(q) * s * 0.8, held.z);
         // one random piece of sky, more often from above
         const p = c * 2 * PI, e = Math.sqrt(d * 0.985);
         sky.visible = true; sky.intensity = mood.sky * PI; hemi.intensity = 0;
@@ -97,6 +104,7 @@ export function createStage(canvas, { small }) {
           camera.position.add(side.set(Math.cos(a) * far, Math.sin(a) * far, 0).applyQuaternion(turn)); camera.lookAt(lens.focus); camera.updateMatrixWorld();
         }
         gl.setRenderTarget(one); gl.render(scene, camera);
+        if (torch.visible) torch.position.copy(held);
         if (lens.r) { camera.position.copy(eye); camera.quaternion.copy(turn); camera.updateMatrixWorld(); }
         mix.u.a.value = sum.texture; mix.u.b.value = one.texture; mix.u.k.value = 1 / n;
         gl.setRenderTarget(next); gl.render(mix, flat); [sum, next] = [next, sum];

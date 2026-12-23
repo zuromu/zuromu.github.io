@@ -73,8 +73,8 @@
   </section>
 
   <section id="open-source" class="light">
-    <h2>15 of my pull requests were merged into 11 open source projects</h2>
-    <p>All of them in December 2026. Each house is a project and each lit window is one pull request. In six of them the maintainers added commits of their own. <span data-paper>Tap a house to see what I fixed.</span></p>
+    <h2>16 of my pull requests were merged into 11 open source projects</h2>
+    <p>All of them in December 2026. Each house is a project and each lit window is one pull request. In seven of them the maintainers added commits of their own. <span data-paper>Tap a house to see what I fixed.</span></p>
     <dl class="merged">
       <div data-house="pipx"><dt>pipx</dt>
         <dd><a href="https://github.com/pypa/pipx/pull/2662">When a script install stops halfway, the next run starts clean</a></dd>
@@ -91,7 +91,8 @@
         <dd><a href="https://github.com/openchamber/openchamber/pull/8786">Closing a tunnel cleans up its window listener</a></dd></div>
       <div data-house="waveform"><dt>waveform-playlist</dt>
         <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1308">Mono spectrograms use the full mix, not only the first channel</a></dd>
-        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1307">Moving a player while its source is set loads the audio once</a></dd></div>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1307">Moving a player while its source is set loads the audio once</a></dd>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1319">MIDI drums play with their own settings, not the defaults</a></dd></div>
       <div data-house="trybuild"><dt>trybuild</dt>
         <dd><a href="https://github.com/dtolnay/trybuild/pull/357">Numbers in Cargo profiles stay numbers in the Cargo.toml it writes</a></dd></div>
       <div data-house="skill-scanner"><dt>skill-scanner</dt>
@@ -125,7 +126,11 @@
   </section>
 </main>
 
+<div class="note" role="status" hidden></div>
 <div class="turn">
+  <button type="button" class="step" data-step aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Step inside</span></button>
+  <button type="button" data-lamp aria-pressed="false" aria-label="Lights off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2h-5c0-.8-.4-1.500-1-2z"/></svg></button>
+  <button type="button" data-sound aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6.500 9H3v6h3.500L11 19z"/><path class="on" d="M15 9.500a3.500 3.500 0 0 1 0 5M17.800 6.500a8 8 0 0 1 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button>
   <button type="button" data-prev aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button type="button" data-next aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>

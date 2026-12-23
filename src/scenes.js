@@ -176,7 +176,7 @@ function dropdone(extra) {
 // 4. Open source: a town where every lit window is a merged change
 export const HOUSES = [
   ['pipx', 3, -2.5, 0.2, 0.74, 1.3, '#e5563f'], ['rust-url', 1, -1.72, 0.55, 0.6, 1.62, '#3a7bd5'], ['trybuild', 1, -1.05, 0.05, 0.62, 1.02, '#f0a63a'], ['delta', 1, -0.42, 0.62, 0.5, 1.45, '#d9527c'],
-  ['openchamber', 2, 0.5, 0.15, 0.84, 1.18, '#2f9e83'], ['mermaid', 1, 1.22, 0.6, 0.6, 1.7, '#f58ca8'], ['zip2', 1, 1.85, 0.1, 0.52, 0.98, '#7fa3df'], ['waveform', 2, 2.5, 0.5, 0.76, 1.4, '#ef8a4c'],
+  ['openchamber', 2, 0.5, 0.15, 0.84, 1.18, '#2f9e83'], ['mermaid', 1, 1.22, 0.6, 0.6, 1.7, '#f58ca8'], ['zip2', 1, 1.85, 0.1, 0.52, 0.98, '#7fa3df'], ['waveform', 3, 2.5, 0.5, 0.76, 1.4, '#ef8a4c'],
   ['dill', 1, -1.9, -1.0, 0.56, 0.72, '#7ec9a8'], ['skill-scanner', 1, 1.75, -1.05, 0.86, 0.76, '#a77bd0'], ['fallow', 1, -0.95, -1.35, 0.54, 0.7, '#e2b04a'],
 ];
 function town(extra) {

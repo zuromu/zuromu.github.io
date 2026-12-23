@@ -6,6 +6,7 @@ import { createBook } from './book.js';
 import { createSpreads, cover, desk, HOUSES } from './scenes.js';
 import { at } from './fold.js';
 import { paper, rnd } from './paper.js';
+import * as sound from './sound.js';
 
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
 const root = document.documentElement, canvas = $('canvas'), sections = $$('main > section');
@@ -14,16 +15,16 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + 
 
 const BG = ['#ff7f5c', '#f6b93b', '#8cc8ec', '#5f3f9c', '#0f1838', '#16736a', '#f7a1b5'].map(c => new THREE.Color(c));
 const LIGHT = [0, 0, 0, 1, 1, 1, 0];
-const DAY = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff') }, NIGHT = { key: 0.36, sky: 0.36, fill: 0.13, tint: new THREE.Color('#b9c8ff') };
+const DAY = { key: 0.98, sky: 0.56, fill: 0.14, tint: new THREE.Color('#ffffff') }, DARK = { key: 0, sky: 0.13, fill: 0.045, tint: new THREE.Color('#8fa2ff') }, NIGHT = { key: 0.36, sky: 0.36, fill: 0.13, tint: new THREE.Color('#b9c8ff') };
 
 // where a paper person would stand on each page, and what they look at
 const VIEWS = [
-  { at: [0.15, 0.42, 2.15], to: [-0.1, 0.85, 0], fov: 60 },
-  { at: [0, 0.5, 2.3], to: [0, 0.7, 0], fov: 54 },
-  { at: [0, 0.5, 2.3], to: [0, 0.8, 0], fov: 54 },
+  { at: [0.5, 0.36, 2.75], to: [0, 0.95, 0], fov: 62 },
+  { at: [0.45, 0.34, 2.4], to: [0, 1.0, 0], fov: 62 },
+  { at: [-0.35, 0.5, 2.6], to: [0.05, 1.05, 0], fov: 58 },
   { at: [0.1, 0.3, 1.95], to: [0, 0.95, -0.4], fov: 62 },
   { at: [0.3, 0.42, 2.0], to: [0, 1.0, -0.6], fov: 58 },
-  { at: [0.2, 0.45, 2.3], to: [0, 0.95, 0], fov: 54 },
+  { at: [-0.4, 0.4, 2.4], to: [0.05, 1.1, 0], fov: 58 },
 ];
 
 function start() {
@@ -47,7 +48,7 @@ function start() {
   }
   const from = new THREE.Vector3(), aimed = new THREE.Vector3(), dir = new THREE.Vector3();
   // in: how far the camera has gone down into the page, full: how far the page has filled the screen
-  const eye = { in: 0, full: 0, x: 0, y: 0, tx: 0, ty: 0 };
+  const eye = { in: 0, full: 0, x: 0, y: 0, tx: 0, ty: 0 }, hand = { x: 0.3, y: 0.1, tx: 0.3, ty: 0.1 };
   function stand(p) {
     const f = p - Math.floor(p), shut = 1 - smooth(clamp(p, 0, 1)), lens = Math.tan(13 * Math.PI / 180), span = 2 * lens;
     const need = Math.max(7.35 * box.book / (span * box.free), (wide ? 5.7 : 5.3) / span);
@@ -120,20 +121,20 @@ function start() {
   let busy = false, made = 0, shots = 0;
   const board = n => extra.score.forEach((digits, i) => digits.forEach((d, k) => { d.mesh.visible = k === Math.floor(n / (i ? 1 : 10)) % 10; }));
   function shoot() {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; sound.whoosh();
     const good = shots++ % 4 !== 2;   // even captains miss one
     const a = ball.position.clone(), b = RIM.clone().add(new THREE.Vector3(good ? 0 : 0.3, 0.12, good ? 0 : 0.12)), end = good ? new THREE.Vector3(0.05, 0.2, -0.35) : new THREE.Vector3(1.5, 0.2, 0.7);
     act(900, t => { ball.position.lerpVectors(a, b, t); ball.position.y += Math.sin(t * Math.PI) * 1.15; ball.rotation.x = spin - t * 7; }, () => {
       if (good) { made++; board(Math.min(99, made)); act(900, t => { for (const q of extra.crowd) q.lift = Math.abs(Math.sin(t * Math.PI * 3)) * 0.16 * (1 - t); }, () => { for (const q of extra.crowd) q.lift = 0; }); }
-      const c = ball.position.clone();
-      act(420, t => { ball.position.lerpVectors(c, end, t); ball.position.y = lerp(c.y, end.y, t * t) + (good ? 0 : Math.sin(t * Math.PI) * 0.3); }, () =>
+      const c = ball.position.clone(); if (good) sound.swish(); else sound.bounce();
+      act(420, t => { ball.position.lerpVectors(c, end, t); ball.position.y = lerp(c.y, end.y, t * t) + (good ? 0 : Math.sin(t * Math.PI) * 0.3); }, () => sound.bounce() ||
         act(1100, t => { ball.position.lerpVectors(end, HOME, smooth(t)); ball.position.y = 0.2 + Math.abs(Math.sin(t * Math.PI * 3)) * 0.5 * (1 - t) ** 1.5; ball.rotation.x = spin - 7 + t * 7; }, () => { busy = false; }));
     });
   }
   const loop = new THREE.CatmullRomCurve3([[0.95, 0.23, 1.3], [2.3, 0.9, 0.9], [2.7, 1.9, -0.9], [0.4, 3.0, -1.7], [-2.5, 2.2, -0.6], [-2.2, 1.2, 1.4], [-0.4, 0.5, 1.7]].map(v => new THREE.Vector3(...v)), true, 'centripetal');
   const ahead = new THREE.Vector3();
   function fly() {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; sound.whoosh();
     const rest = plane.quaternion.clone(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
     act(3000, t => {
       const s = smooth(t); loop.getPointAt(s % 1, plane.position); loop.getTangentAt(s % 1, ahead);
@@ -143,17 +144,18 @@ function start() {
 
   let left = 4;
   function tick(row) {
-    const on = !row.tick.inner.visible; row.tick.inner.visible = on; left += on ? -1 : 1;
+    sound.tap(); const on = !row.tick.inner.visible; row.tick.inner.visible = on; left += on ? -1 : 1;
     extra.digits.forEach((d, n) => { d.inner.visible = n === left; });
     act(260, t => { row.row.inner.position.z = Math.sin(t * Math.PI) * -0.05; row.row.inner.scale.setScalar(1 - Math.sin(t * Math.PI) * 0.05); });
     if (left === 0) act(1500, t => { extra.rows.forEach((r, i) => { const k = clamp(t * 2 - i * 0.18, 0, 1); r.row.inner.rotation.z = r.tick.inner.rotation.z = Math.sin(k * Math.PI * 3) * 0.05 * (1 - k); }); });
   }
-  const wave = () => act(1500, t => { extra.wave.inner.rotation.z = 0.35 + Math.sin(t * Math.PI * 6) * 0.28 * Math.sin(t * Math.PI); });
-  const hop = (piece, h = 0.16) => act(520, t => { piece.lift = Math.sin(t * Math.PI) * h; }, () => { piece.lift = 0; });
+  const wave = () => sound.tap() || act(1500, t => { extra.wave.inner.rotation.z = 0.35 + Math.sin(t * Math.PI * 6) * 0.28 * Math.sin(t * Math.PI); });
+  const hop = (piece, h = 0.16) => sound.tap() || act(520, t => { piece.lift = Math.sin(t * Math.PI) * h; }, () => { piece.lift = 0; });
   function visit(house) {
     hop(house);
     $$('.merged .lit').forEach(e => e.classList.remove('lit'));
     const e = $(`[data-house="${house.name}"]`); e.classList.add('lit');
+    if (within) return say(e);
     // keep the page open: only scroll inside the words of this page
     const y = scrollY + e.getBoundingClientRect().top - (wide ? innerHeight * 0.4 : canvas.clientHeight + 24);
     const to = clamp(y, tops[4], Math.max(tops[4], turnFrom(4)));
@@ -170,7 +172,7 @@ function start() {
   extra.houses.forEach(h => tap(3, h.mesh, () => visit(h)));
   tap(4, ball, shoot); tap(4, extra.hoop[0].mesh, shoot); tap(4, extra.hoop[1].mesh, shoot);
   tap(5, plane, fly); extra.envelope.forEach(q => tap(5, q.mesh, fly));
-  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), mouse2 = new THREE.Vector2();
   function under(e) {
     const r = canvas.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(mouse, camera);
     const page = Math.round(p); if (Math.abs(p - page) > 0.12) return null;
@@ -183,8 +185,25 @@ function start() {
   }
 
   // ---- turning a page by hand
-  canvas.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; stopGlide(); hold = { y0: scrollY, x: e.clientX, y: e.clientY, p, last: e.clientX, v: 0, t: performance.now(), moved: false, id: e.pointerId }; });
+  const point = e => { const r = canvas.getBoundingClientRect(); hand.tx = (e.clientX - r.left) / r.width * 2 - 1; hand.ty = 1 - (e.clientY - r.top) / r.height * 2; if (within || dark) wake(); };
+  // inside a page the same hand looks around instead: a mouse by moving, a finger by dragging
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    point(e); if (!within || e.button || !e.isPrimary) return;
+    e.stopImmediatePropagation(); drag = { x: e.clientX, y: e.clientY, tx: eye.tx, ty: eye.ty, moved: false }; canvas.setPointerCapture(e.pointerId);
+  });
+  addEventListener('pointermove', e => {
+    if (e.isPrimary) point(e); if (!within) return;
+    if (e.pointerType === 'mouse') { eye.tx = hand.tx; eye.ty = hand.ty; canvas.style.cursor = under(e) ? 'pointer' : 'default'; return; }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) drag.moved = true;
+    if (drag.moved) { eye.tx = clamp(drag.tx - dx / box.w * 2.2, -1, 1); eye.ty = clamp(drag.ty + dy / box.h * 2.2, -1, 1); }
+  });
+  canvas.addEventListener('pointerup', e => { const d = drag; drag = null; if (within && d && !d.moved) { say(); under(e)?.userData.tap?.(); } });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || within) return; stopGlide(); hold = { y0: scrollY, x: e.clientX, y: e.clientY, p, last: e.clientX, v: 0, t: performance.now(), moved: false, id: e.pointerId }; });
   canvas.addEventListener('pointermove', e => {
+    if (within) return;
     if (hold && e.pointerId !== hold.id) return;
     if (hold && e.pointerType === 'mouse' && !e.buttons) return release(e);   // let go somewhere outside the page
     if (!hold) { if (e.pointerType === 'mouse') canvas.style.cursor = under(e) ? 'pointer' : 'grab'; return; }
@@ -205,12 +224,48 @@ function start() {
   };
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 
+  // ---- stepping inside, the lamp and the sound
+  const stepper = $('[data-step]'), lamp = $('[data-lamp]'), speaker = $('[data-sound]'), note = $('.note');
+  let within = false, dark = false, night = 0, move = null;
+  const say = e => { note.textContent = ''; note.hidden = !e; if (e) note.append(...[...e.children].map(q => q.cloneNode(true))); };
+  function step(go) {
+    if (go === within || (go && here() === 0)) return;
+    stopGlide(); if (go && Math.abs(p - here()) > 0.001) { scrollTo(0, tops[here()]); p = here(); }
+    within = go; say(); sound.step(); $('main').inert = go; canvas.style.cursor = '';
+    if (go) { root.classList.add('inside'); resize(); eye.x = eye.tx = eye.y = eye.ty = 0; }
+    root.classList.toggle('leaving', !go); stepper.lastElementChild.textContent = go ? 'Step back' : 'Step inside'; stepper.setAttribute('aria-pressed', go);
+    const a = eye.in, b = eye.full; if (move) acts.delete(move);
+    move = act(1500, t => { const k = smooth(smooth(t)); eye.in = lerp(a, +go, k); eye.full = lerp(b, +go, k); }, () => { move = null; if (!go) { root.classList.remove('inside', 'leaving'); resize(); } });
+  }
+  stepper.addEventListener('click', () => step(!within));
+  lamp.addEventListener('click', () => {
+    dark = !dark; lamp.setAttribute('aria-pressed', dark); root.classList.toggle('dark', dark); sound.click();
+    const a = night; act(500, t => { night = lerp(a, +dark, t); });
+  });
+  speaker.addEventListener('click', () => { speaker.setAttribute('aria-pressed', sound.toggle()); });
+  // the first time the book opens you are standing in it, then you step back and see the whole page
+  let dipped = calm || pageAt(scrollY) > 0;
+  function dip() {
+    if (dipped || within || p < 0.12) return; dipped = true; if (p > 0.6) return;
+    move = act(3300, t => { eye.in = smooth(clamp(t / 0.3, 0, 1)) * (1 - smooth(clamp((t - 0.55) / 0.45, 0, 1))); }, () => { move = null; });
+  }
+  const swing = new THREE.Vector3();
+  function shine() {   // the torch: a little beside the eye, so that things throw a shadow you can see
+    mouse2.set(hand.x, hand.y); ray.setFromCamera(mouse2, camera);
+    const r = ray.ray, far = lerp((-0.3 - r.origin.z) / Math.min(-0.01, r.direction.z), 2.6, eye.in);
+    stage.torch.target.position.copy(r.origin).addScaledVector(r.direction, far); stage.torch.target.position.y = Math.max(0, stage.torch.target.position.y);
+    stage.torch.position.set(1.5 - hand.x * 0.9, 1.7, 5.2).lerp(swing.set(0.55, 0.12, 0.1).applyQuaternion(camera.quaternion).add(camera.position), eye.in);
+    stage.torch.angle = lerp(0.3, 0.42, eye.in);
+  }
+
   // ---- buttons, links and keys
-  $$('[data-next]').forEach(b => b.addEventListener('click', () => scrollToPage(here() + 1)));
-  $$('[data-prev]').forEach(b => b.addEventListener('click', () => scrollToPage(here() - 1)));
+  $$('[data-next]').forEach(b => b.addEventListener('click', () => { step(false); scrollToPage(here() + 1); }));
+  $$('[data-prev]').forEach(b => b.addEventListener('click', () => { step(false); scrollToPage(here() - 1); }));
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const i = sections.findIndex(s => '#' + s.id === a.hash); history.replaceState(null, '', a.hash); sections[i].tabIndex = -1; sections[i].focus({ preventScroll: true }); scrollToPage(i, 900 + 260 * Math.abs(i - here())); }));
   addEventListener('keydown', e => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey || $('dialog').open) return;
+    if (e.key === 'Escape') return step(false);
+    if (e.key.startsWith('Arrow')) step(false);
     if (e.key === 'ArrowRight') scrollToPage(here() + 1); else if (e.key === 'ArrowLeft') scrollToPage(here() - 1);
   });
   // the houses follow the list as well
@@ -225,20 +280,22 @@ function start() {
     else if (!lit && Math.abs(p - 4) < 0.06) { lit = 0.01; act(1900, t => { lit = Math.max(0.01, t * extra.lights.length); }); }
     extra.lights.forEach((q, i) => { q.inner.visible = i < Math.floor(lit); });
   }
+  const swatch = new THREE.Color();
   function draw() {
-    const i = Math.min(BG.length - 2, Math.floor(p)), f = p - i, k = smooth(clamp((f - 0.2) / 0.6, 0, 1)), night = i === 4 ? 1 - k : i === 3 ? k : 0;
-    bg.lerpColors(BG[i], BG[i + 1], k); root.style.setProperty('--page', `#${bg.getHexString()}`);
-    for (const n of ['key', 'sky', 'fill']) mood[n] = lerp(DAY[n], NIGHT[n], night); mood.tint.lerpColors(DAY.tint, NIGHT.tint, night);
+    const i = Math.min(BG.length - 2, Math.floor(p)), f = p - i, k = smooth(clamp((f - 0.2) / 0.6, 0, 1)), late = i === 4 ? 1 - k : i === 3 ? k : 0;
+    bg.lerpColors(BG[i], BG[i + 1], k); if (night) bg.lerp(swatch.copy(bg).multiply(DARK.tint).multiplyScalar(0.2), night); root.style.setProperty('--page', `#${bg.getHexString()}`);
+    for (const n of ['key', 'sky', 'fill']) mood[n] = lerp(lerp(DAY[n], NIGHT[n], late), DARK[n], night);
+    mood.tint.lerpColors(DAY.tint, NIGHT.tint, late).lerp(DARK.tint, night); mood.torch = night * 1.25;
     const swept = smooth(clamp(p / 0.7, 0, 1));
     for (const s of scraps) { const { x, y, turn } = s.userData; s.visible = p < 0.7; s.position.x = x * (1 + swept * 1.6); s.position.z = y * (1 + swept * 1.6); s.rotation.y = turn + swept * Math.sign(x) * 0.9; }
     evening(); book.turn(p + lift, eye.in);
     for (const s of spreads) for (const q of s.pieces) if (q.lift) { q.mesh.matrix.elements[13] += q.lift; }
     const open = n => smooth(clamp((1 - Math.abs(p - n) - 0.72) / 0.28, 0, 1));
     ball.scale.setScalar(Math.max(0.001, open(5))); plane.scale.setScalar(Math.max(0.001, open(6)));
-    stand(p);
+    stand(p); if (night) shine();
     const now = clamp(Math.round(p), 0, sections.length - 1);
     if (now !== shown) {
-      shown = now; nav.style.color = turnBar.style.color = LIGHT[now] ? '#fffdf8' : ''; prev.disabled = now === 0; next.disabled = now === sections.length - 1;
+      shown = now; root.classList.toggle('pale', !!LIGHT[now]); prev.disabled = stepper.disabled = now === 0; next.disabled = now === sections.length - 1;
       links.forEach(a => a.hash === '#' + sections[now].id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
       $('meta[name=theme-color]').content = `#${BG[now].getHexString()}`;
     }
@@ -250,13 +307,18 @@ function start() {
     const hit = ray.intersectObject(book.root, true).find(q => q.object.visible);
     stage.lens.focus.copy(camera.position).addScaledVector(dir, clamp(hit ? hit.distance * ray.ray.direction.dot(dir) : 3, 0.5, 5));
   }
-  let last = 0, slow = 0;
+  let last = 0, slow = 0, side = -1;
   function frame(t) {
     requestAnimationFrame(frame);
     const dt = Math.min(100, t - last); last = t;
     if (glide) { const k = clamp((t - glide.t0) / glide.ms, 0, 1); scrollTo(0, lerp(glide.a, glide.b, k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2)); if (k === 1) stopGlide(); awake = true; }
     let moving = awake; awake = false;
-    if (!hold?.moved) { const to = pageAt(scrollY), d = to - p; if (Math.abs(d) > 0.0004) { p = calm || glide ? to : p + d * (1 - Math.exp(-dt / 65)); moving = true; } else if (d) { p = to; moving = true; } }
+    for (const [q, on] of [[eye, within], [hand, dark]]) for (const n of ['x', 'y']) {
+      const d = q['t' + n] - q[n]; if (on && d) { q[n] = Math.abs(d) < 0.002 ? q['t' + n] : q[n] + d * (1 - Math.exp(-dt / 110)); moving = true; }
+    }
+    if (!hold?.moved) { const to = pageAt(scrollY), d = to - p; if (Math.abs(d) > 0.0004) { p = calm || glide ? to : p + d * (1 - Math.exp(-dt / 65)); moving = true; } else if (d) { p = to; moving = true; } dip(); }
+    const turned = Math.floor(p + 0.5); if (turned !== side) { if (side >= 0) sound.page(); side = turned; }
+    sound.crickets(night > 0.5 || (within && side === 4));
     for (const a of [...acts]) { const k = clamp((t - a.t0) / a.ms, 0, 1); a.step(k); moving = true; if (k === 1) { acts.delete(a); a.done?.(); awake = true; } }
     if (moving) { draw(); sharpAt = false; } else if (eye.in && !sharpAt) focus();
     // a slow page turn, below 30 frames a second: fewer pixels from now on
@@ -264,7 +326,6 @@ function start() {
     stage.frame(moving);
   }
 
-  if (new URLSearchParams(location.search).has('dev')) window.dev = { eye, mouse, stage, wake, resize, VIEWS, go: i => { scrollTo(0, tops[i]); p = i; wake(); } };
   board(0); addEventListener('resize', resize); canvas.addEventListener('webglcontextrestored', wake);
   // tabbing to a link opens the page it is on and keeps it clear of the book
   $('main').addEventListener('focusin', e => {
@@ -277,7 +338,7 @@ function start() {
   // the cover breathes once, so you can see that it opens
   if (!calm && p === 0) setTimeout(() => act(1500, t => { lift = p < 0.01 ? Math.sin(t * Math.PI) ** 2 * 0.2 : 0; }, () => { lift = 0; }), 700);
   requestAnimationFrame(frame);
-  if (location.search === '?lab') window.lab = { stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
+  if (location.search === '?lab') window.lab = { eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
 }
 
 const dialog = $('dialog');
