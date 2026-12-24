@@ -20,6 +20,7 @@ section > * { pointer-events: auto; }
 section:focus { outline: 0; }
 #contact { min-height: 100lvh; }
 .light { color: #fffdf8; }
+.link { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .small { font-size: 0.9375rem; line-height: 1.5; opacity: 0.86; }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; font-weight: 650; }
 

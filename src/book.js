@@ -7,7 +7,7 @@ const { W, D, LEAF } = F;
 const put = (mesh, f) => { mesh.matrix.fromArray([...f.x, 0, ...f.y, 0, ...f.z, 0, ...f.o, 1]); mesh.matrixWorldNeedsUpdate = true; };
 
 export class Spread {
-  constructor(paperColor) { this.paper = paperColor; this.group = new THREE.Group(); this.pieces = []; this.art = { '-1': new Sheet(), 1: new Sheet() }; }
+  constructor(paperColor) { this.paper = paperColor; this.group = new THREE.Group(); this.tilt = 0; this.pieces = []; this.art = { '-1': new Sheet(), 1: new Sheet() }; }
   #piece(mesh, place) { if (!mesh) return null; this.group.add(mesh); const p = { mesh, place }; this.pieces.push(p); return p; }
   #sheet(draw) { const s = new Sheet(); draw(s); return s; }
   // Printed on, or glued flat to, the two pages. Belongs to the leaves, so it is cut at the spine.
@@ -24,7 +24,13 @@ export class Spread {
   flap(x, y, draw, { from = 0.35, lift = 0 } = {}) {
     const mesh = draw.isObject3D ? draw : this.#sheet(draw).mesh();
     if (mesh.isMesh) mesh.matrixAutoUpdate = false;
-    return this.#piece(mesh, (r, l) => F.flap(Math.sign(x) || 1, r, l, x, y, from, lift ? F.float(Math.sign(x) || 1, r, l, lift) : null));
+    const p = this.#piece(mesh, (r, l) => F.flap(Math.sign(x) || 1, r, l, x, y, from, lift ? F.float(Math.sign(x) || 1, r, l, lift) : null, p.up));
+    p.up = 1; return p;   // up: 0 lies down on the page again
+  }
+  // A loose strip that stays flat: on a page, or sticking out from under it. `pull` moves it away from the reader
+  strip(x, y, z, draw) {
+    const p = this.#piece(this.#sheet(draw).mesh(), (r, l) => { const f = F.page(Math.sign(x) || 1, r, l); return { ...f, o: F.at(f, [x, y + p.pull, z + (Math.sign(x) || 1) * this.tilt]) }; });
+    p.pull = 0; return p;
   }
   // Ride along on another piece, moved inside its plane
   on(piece, draw, z = 1) {
@@ -90,12 +96,12 @@ export function createBook(spreads, cover) {
       spreads.forEach((s, i) => {
         // open between leaf i (left) and leaf i+1 (right)
         const left = angle(i), right = i + 1 < N ? angle(i + 1) : 0;
-        s.pose(right, left);
         const L = leaves[i].g.position, R = i + 1 < N ? leaves[i + 1].g.position : last.position, base = i + 1 < N ? 0 : bottom + T / 2;
         if (i + 1 === N) R.y = 0;
         if (level && i === Math.round(p) - 1) { const d = (L.y - R.y - base) * level; if (d < 0) L.y -= d; else R.y += d; }   // the lower one comes up
         const yl = L.y, yr = R.y + base;
-        s.group.position.y = (yl + yr + T) / 2;
+        s.group.position.y = (yl + yr + T) / 2; s.tilt = (yr - yl) / 2;   // the right page is this much above the middle
+        s.pose(right, left);
       });
       const lean = Math.PI / 2 * ease(Math.min(1, p));
       put(spine, { o: [0, 0.002, 0], x: [0, 0, 1], y: [-Math.sin(lean), Math.cos(lean), 0], z: F.cross([0, 0, 1], [-Math.sin(lean), Math.cos(lean), 0]) });

@@ -149,6 +149,27 @@ function start() {
     act(260, t => { row.row.inner.position.z = Math.sin(t * Math.PI) * -0.05; row.row.inner.scale.setScalar(1 - Math.sin(t * Math.PI) * 0.05); });
     if (left === 0) act(1500, t => { extra.rows.forEach((r, i) => { const k = clamp(t * 2 - i * 0.18, 0, 1); r.row.inner.rotation.z = r.tick.inner.rotation.z = Math.sin(k * Math.PI * 3) * 0.05 * (1 - k); }); });
   }
+  // the tab on the calendar page: pull it and the days go by, just as the real one counts them
+  const PULL = 0.07, DAYS = extra.today.length - 2; let day = -1, pulled = 0, hinted = false;
+  function pull(v) {
+    pulled = clamp(v, 0, DAYS); extra.tab.pull = -pulled * PULL; wake();
+    const n = Math.round(pulled); if (n === day) return;
+    const later = n > day && day >= 0; if (day >= 0) sound.click(); day = n;
+    extra.today.forEach((q, i) => { q.mesh.visible = i === day + 1; });
+    for (const b of extra.bones) {
+      const d = b.i - day - 1, kind = !b.i ? 'late' : d < 0 ? 'done' : d === 0 ? 'today' : d < 3 ? 'soon' : 'later';
+      for (const k in b.cuts) b.cuts[k].mesh.visible = k === kind;
+      b.now = b.cuts[kind]; if (!b.i) continue;
+      const a = b.up ?? 1, z = d < 0 ? 0 : 1; acts.delete(b.act);
+      if (a !== z) b.act = act(420, t => { b.up = lerp(a, z, smooth(t)); for (const k in b.cuts) b.cuts[k].up = b.up; });
+      if (later && d === 1) act(900, t => { extra.clock.inner.rotation.z = -0.25 + Math.sin(t * Math.PI * 10) * 0.1 * (1 - t); });   // due tomorrow: the alarm goes off
+    }
+  }
+  let puller = null;
+  const pullTo = v => { const a = pulled; acts.delete(puller); puller = act(v < a - 1 ? 900 : 380, t => pull(lerp(a, v, smooth(t)))); };
+  const nextDay = () => pullTo(day < DAYS ? day + 1 : 0);
+  pull(0);
+  $('[data-pull]').addEventListener('click', nextDay);
   const wave = () => sound.tap() || act(1500, t => { extra.wave.inner.rotation.z = 0.35 + Math.sin(t * Math.PI * 6) * 0.28 * Math.sin(t * Math.PI); });
   const hop = (piece, h = 0.16) => sound.tap() || act(520, t => { piece.lift = Math.sin(t * Math.PI) * h; }, () => { piece.lift = 0; });
   function visit(house) {
@@ -167,7 +188,8 @@ function start() {
   const tap = (page, object, run) => object && object.traverse(o => { if (o.isMesh) { o.userData.tap = run; taps[page].push(o); } });
   spreads[1].pieces.forEach(q => { if (q.mesh.isGroup || q.skeleton) tap(1, q.mesh, wave); });
   extra.skeleton.forEach(q => tap(1, q.mesh, wave));
-  extra.bones.forEach(q => tap(1, q.mesh, () => hop(q, 0.3)));
+  extra.bones.forEach(b => Object.values(b.cuts).forEach(q => tap(1, q.mesh, () => hop(b.now, 0.3))));
+  tap(1, extra.tab.mesh, nextDay);
   extra.rows.forEach(r => tap(2, r.row.mesh, () => tick(r)));
   extra.houses.forEach(h => tap(3, h.mesh, () => visit(h)));
   tap(4, ball, shoot); tap(4, extra.hoop[0].mesh, shoot); tap(4, extra.hoop[1].mesh, shoot);
@@ -178,7 +200,7 @@ function start() {
     const page = Math.round(p); if (Math.abs(p - page) > 0.12) return null;
     if (page === 0) return ray.intersectObject(book.leaves[0].f, true).length ? { userData: { tap: () => scrollToPage(1) } } : null;
     const hit = () => ray.intersectObjects(taps[page - 1], false)[0]?.object, found = hit();
-    if (found || e.type !== 'pointerup') return found;
+    if (found || e.type === 'pointermove') return found;
     // a near miss counts too: fingers are wide and the paper is thin
     const x = mouse.x, y = mouse.y, reach = e.pointerType === 'mouse' ? 8 : 20;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; mouse.set(x + Math.cos(a) * reach * 2 / r.width, y + Math.sin(a) * reach * 2 / r.height); ray.setFromCamera(mouse, camera); const near = hit(); if (near) return near; }
@@ -187,13 +209,21 @@ function start() {
   // ---- turning a page by hand
   const point = e => { const r = canvas.getBoundingClientRect(); hand.tx = (e.clientX - r.left) / r.width * 2 - 1; hand.ty = 1 - (e.clientY - r.top) / r.height * 2; if (within || dark) wake(); };
   // inside a page the same hand looks around instead: a mouse by moving, a finger by dragging
-  let drag = null;
+  let drag = null, grip = null;
   canvas.addEventListener('pointerdown', e => {
-    point(e); if (!within || e.button || !e.isPrimary) return;
+    point(e); if (e.button || !e.isPrimary) return;
+    if (!within && under(e) === extra.tab.mesh) {   // one step of pulling, measured on the screen
+      const y = z => new THREE.Vector3(1.62, 0.2, z).project(camera).y, r = canvas.getBoundingClientRect();
+      e.stopImmediatePropagation(); stopGlide(); acts.delete(puller); grip = { y: e.clientY, v: pulled, px: (y(2.1) - y(3.1)) / 2 * r.height * PULL, moved: false };
+      canvas.setPointerCapture(e.pointerId); canvas.classList.add('held');
+    }
+    if (!within) return;
     e.stopImmediatePropagation(); drag = { x: e.clientX, y: e.clientY, tx: eye.tx, ty: eye.ty, moved: false }; canvas.setPointerCapture(e.pointerId);
   });
   addEventListener('pointermove', e => {
-    if (e.isPrimary) point(e); if (!within) return;
+    if (e.isPrimary) point(e);
+    if (grip) { const d = e.clientY - grip.y; if (Math.abs(d) > 5) grip.moved = true; if (grip.moved) pull(grip.v + d / grip.px); return; }
+    if (!within) return;
     if (e.pointerType === 'mouse') { eye.tx = hand.tx; eye.ty = hand.ty; canvas.style.cursor = under(e) ? 'pointer' : 'default'; return; }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) drag.moved = true;
@@ -201,9 +231,12 @@ function start() {
   });
   canvas.addEventListener('pointerup', e => { const d = drag; drag = null; if (within && d && !d.moved) { say(); under(e)?.userData.tap?.(); } });
   canvas.addEventListener('pointercancel', () => { drag = null; });
+  const letGo = () => { if (!grip) return; const g = grip; grip = null; canvas.classList.remove('held'); if (g.moved) pullTo(Math.round(pulled)); else nextDay(); };
+  canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
+  canvas.addEventListener('touchstart', e => { if (grip) e.preventDefault(); }, { passive: false });   // the finger moves the tab, not the page
   canvas.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || within) return; stopGlide(); hold = { y0: scrollY, x: e.clientX, y: e.clientY, p, last: e.clientX, v: 0, t: performance.now(), moved: false, id: e.pointerId }; });
   canvas.addEventListener('pointermove', e => {
-    if (within) return;
+    if (within || grip) return;
     if (hold && e.pointerId !== hold.id) return;
     if (hold && e.pointerType === 'mouse' && !e.buttons) return release(e);   // let go somewhere outside the page
     if (!hold) { if (e.pointerType === 'mouse') canvas.style.cursor = under(e) ? 'pointer' : 'grab'; return; }
@@ -280,6 +313,7 @@ function start() {
   let shown = -1, lit = 0;
   // the town goes dark when you leave, and its windows come on one by one when you arrive
   function evening() {
+    if (!hinted && Math.abs(p - 2) < 0.02) { hinted = true; if (!calm) act(900, t => { if (!pulled) extra.tab.pull = -(Math.sin(t * Math.PI) ** 2) * 0.12; }); }   // the tab shows once that it moves
     if (Math.abs(p - 4) > 0.9) { if (lit !== 0) lit = 0; }
     else if (!lit && Math.abs(p - 4) < 0.06) { lit = 0.01; act(1900, t => { lit = Math.max(0.01, t * extra.lights.length); }); }
     extra.lights.forEach((q, i) => { q.inner.visible = i < Math.floor(lit); });
@@ -343,7 +377,7 @@ function start() {
   // the cover breathes once, so you can see that it opens
   if (!calm && p === 0) setTimeout(() => act(1500, t => { lift = p < 0.01 ? Math.sin(t * Math.PI) ** 2 * 0.2 : 0; }, () => { lift = 0; }), 700);
   requestAnimationFrame(frame);
-  if (location.search === '?lab') window.lab = { VIEWS, eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
+  if (location.search === '?lab') window.lab = { extra, pull, VIEWS, eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
 }
 
 const dialog = $('dialog');

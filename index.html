@@ -16,8 +16,8 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/dela.woff2" as="font" type="font/woff2" crossorigin>
 <script>if (window.WebGL2RenderingContext) document.documentElement.className = ""; // the plain page is the default, the book needs WebGL</script>
-<link rel="stylesheet" href="style.css?v=5">
-<script type="module" src="book.js?v=5" onerror="document.documentElement.className = 'flat'"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="module" src="book.js?v=6" onerror="document.documentElement.className = 'flat'"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -58,7 +58,7 @@
 
   <section id="sceleton">
     <h2>Sceleton tells students what’s due before it’s late</h2>
-    <p>My faculty’s Moodle has every deadline, but it’s easy to miss one. This browser extension shows the next two weeks, reminds you in time and tells you when a lecturer uploads something new. It never sees your password.</p>
+    <p>My faculty’s Moodle has every deadline, but it’s easy to miss one. This browser extension shows the next two weeks, reminds you in time and tells you when a lecturer uploads something new. It never sees your password. <span data-paper>To let the days go by, <button class="link" type="button" data-pull>pull the paper tab</button>.</span></p>
     <button class="photo" type="button" aria-label="Enlarge the Sceleton screenshot"><img src="img/sceleton-small.webp" data-full="img/sceleton.webp" width="1130" height="740" alt="The Sceleton dashboard, with a two week strip of deadlines and a list of what is due next"></button>
     <p class="small">JavaScript, for Edge and Chrome. Open source under MIT.</p>
     <p class="row"><a href="https://github.com/zuromu/sceleton">Code</a> <a href="https://github.com/zuromu/sceleton/releases/latest">Download</a></p>
@@ -73,8 +73,8 @@
   </section>
 
   <section id="open-source" class="light">
-    <h2>16 of my pull requests were merged into 11 open source projects</h2>
-    <p>All of them in December 2026. Each house is a project and each lit window is one pull request. In seven of them the maintainers added commits of their own. <span data-paper>Tap a house to see what I fixed.</span></p>
+    <h2>18 of my pull requests were merged into 12 open source projects</h2>
+    <p>All of them in December 2026. Each house is a project and each lit window is one pull request. In eight of them the maintainers added commits of their own. <span data-paper>Tap a house to see what I fixed.</span></p>
     <dl class="merged">
       <div data-house="pipx"><dt>pipx</dt>
         <dd><a href="https://github.com/pypa/pipx/pull/2662">When a script install stops halfway, the next run starts clean</a></dd>
@@ -92,7 +92,10 @@
       <div data-house="waveform"><dt>waveform-playlist</dt>
         <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1308">Mono spectrograms use the full mix, not only the first channel</a></dd>
         <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1307">Moving a player while its source is set loads the audio once</a></dd>
-        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1319">MIDI drums play with their own settings, not the defaults</a></dd></div>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1319">MIDI drums play with their own settings, not the defaults</a></dd>
+        <dd><a href="https://github.com/naomiaro/waveform-playlist/pull/1345">A clip can be removed even when others on its track overlap</a></dd></div>
+      <div data-house="compiler-explorer"><dt>Compiler Explorer</dt>
+        <dd><a href="https://github.com/compiler-explorer/compiler-explorer/pull/10377">New files in a saved project get their own number</a></dd></div>
       <div data-house="trybuild"><dt>trybuild</dt>
         <dd><a href="https://github.com/dtolnay/trybuild/pull/357">Numbers in Cargo profiles stay numbers in the Cargo.toml it writes</a></dd></div>
       <div data-house="skill-scanner"><dt>skill-scanner</dt>

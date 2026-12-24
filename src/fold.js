@@ -49,9 +49,9 @@ export function post(side, right, left, x) {
 }
 
 // A flap hinged on one page that a hidden strut pulls upright during the last part of the opening.
-export function flap(side, right, left, x, y, from = 0.35, base = null) {
+export function flap(side, right, left, x, y, from = 0.35, base = null, up = 1) {
   const f = base || page(side, right, left);
   const t = Math.min(1, Math.max(0, ((left - right) / Math.PI - from) / (1 - from)));
-  const a = (t * t * (3 - 2 * t)) * Math.PI / 2;
+  const a = (t * t * (3 - 2 * t)) * Math.PI / 2 * up;
   return frame(at(f, [x, y]), f.x, add(mul(f.y, Math.cos(a)), mul(f.z, Math.sin(a))));
 }

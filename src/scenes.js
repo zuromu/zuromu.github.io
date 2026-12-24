@@ -94,7 +94,7 @@ function hello() {
 // 2. Sceleton: the deadlines are bones, as in the real extension
 function sceleton(extra) {
   const s = new Spread('#f3f6fd');
-  const C = ['#a83232', '#e5563f', null, '#efb03f', '#7fa3df', null, null, '#7fa3df', null, '#7fa3df'], len = [0.72, 0.95, 0, 1.2, 0.6, 0, 0, 0.82, 0, 0.55];
+  const COLORS = { late: '#a83232', today: '#e5563f', soon: '#efb03f', later: '#7fa3df', done: '#cbd7f0' }, len = [0.72, 0.95, 0, 1.2, 0.6, 0, 0, 0.82, 0, 0.55];
   s.print(p => {
     for (let i = 0; i < 15; i++) p.add(rect(-3.0 + i * 0.41, -2.0, 0.012, 4.0), '#d9e2f5', 0, { edge: 0 });
     for (let i = 0; i < 10; i++) p.add(rect(-3.0, -1.95 + i * 0.41, 6.0, 0.012), '#d9e2f5', 0, { edge: 0 });
@@ -126,12 +126,16 @@ function sceleton(extra) {
     p.add([...bone(0, 0, 0.42, 0.055), ...move(bone(0, 0, 0.4, 0.05), 0.46, 0, 1, 1.35)], '#fffdf8', 0);
     p.add(ring(0.55, 0.68, 0.27, 0.06), '#e5563f', 1).add(oval(0.55, 0.68, 0.22), WHITE, 1).add([...stroke([[0.55, 0.68], [0.55, 0.83]], 0.035), ...stroke([[0.55, 0.68], [0.64, 0.63]], 0.035)], INK, 2, { edge: 0 }).add([...oval(0.36, 0.92, 0.09), ...oval(0.74, 0.92, 0.09)], '#e5563f', 0);
   }, 3); hold.inner.position.set(-0.5, 1.0, 0); hold.inner.scale.x = -1; hold.inner.rotation.z = -0.25;
-  // the coming days, one bone each
-  const bones = C.map((c, i) => {
-    const x = -2.6 + i * 0.578;
-    s.flat.add(rect(x - 0.2, -0.82, 0.4, 0.4, 0.05), i === 1 ? '#e5563f' : '#cbd7f0', 1).add(text(i ? String(26 + i > 30 ? i - 4 : 26 + i) : '!', x, -0.7, 0.18), i === 1 ? WHITE : '#233a78', 2, { edge: 0, thick: 0.004 });
-    return c && s.flap(x, -0.36, p => p.add(bone(0, 0.09, len[i] - 0.1, 0.095, true), c, 0), { from: 0.4 + i * 0.03 });
+  // the coming days, one bone each. A bone is cut in every colour it can have, main.js shows the right one
+  const today = [], bones = len.map((l, i) => {
+    const x = -2.6 + i * 0.578, label = i ? String(26 + i > 30 ? i - 4 : 26 + i) : '!';
+    s.flat.add(rect(x - 0.2, -0.82, 0.4, 0.4, 0.05), '#cbd7f0', 1).add(text(label, x, -0.7, 0.18), '#233a78', 2, { edge: 0, thick: 0.004 });
+    if (i) today[i] = s.strip(x, -0.82, 0.045, p => p.add(rect(-0.2, 0, 0.4, 0.4, 0.05), COLORS.today, 0).add(text(label, 0, 0.12, 0.18), WHITE, 1, { edge: 0, thick: 0.004 }));
+    return l && { i, cuts: Object.fromEntries((i ? ['today', 'soon', 'later', 'done'] : ['late']).map(k => [k, s.flap(x, -0.36, p => p.add(bone(0, 0.09, l - 0.1, 0.095, true), COLORS[k], 0), { from: 0.4 + i * 0.03 })])) };
   }).filter(Boolean);
+  // the tab that sticks out of the page, with the rest of its strip hidden inside
+  extra.tab = s.strip(1.62, -2.1, -0.02, p => p.add(rect(-0.36, -0.42, 0.72, 1.26, 0.07), '#e5563f', 0, { thick: 0.014 }).add(text('PULL', 0, -0.26, 0.19), WHITE, 0.7, { edge: 0, thick: 0.004 }).add(poly([-0.07, -0.31], [0, -0.38], [0.07, -0.31]), WHITE, 0.7, { edge: 0, thick: 0.004 }));
+  extra.today = today; extra.clock = hold;
   extra.wave = wave; extra.bones = bones; extra.skeleton = sk;
   return s;
 }
@@ -176,8 +180,8 @@ function dropdone(extra) {
 // 4. Open source: a town where every lit window is a merged change
 export const HOUSES = [
   ['pipx', 3, -2.5, 0.2, 0.74, 1.3, '#e5563f'], ['rust-url', 1, -1.72, 0.55, 0.6, 1.62, '#3a7bd5'], ['trybuild', 1, -1.05, 0.05, 0.62, 1.02, '#f0a63a'], ['delta', 1, -0.42, 0.62, 0.5, 1.45, '#d9527c'],
-  ['openchamber', 2, 0.5, 0.15, 0.84, 1.18, '#2f9e83'], ['mermaid', 1, 1.22, 0.6, 0.6, 1.7, '#f58ca8'], ['zip2', 1, 1.85, 0.1, 0.52, 0.98, '#7fa3df'], ['waveform', 3, 2.5, 0.5, 0.76, 1.4, '#ef8a4c'],
-  ['dill', 1, -1.9, -1.0, 0.56, 0.72, '#7ec9a8'], ['skill-scanner', 1, 1.75, -1.05, 0.86, 0.76, '#a77bd0'], ['fallow', 1, -0.95, -1.35, 0.54, 0.7, '#e2b04a'],
+  ['openchamber', 2, 0.5, 0.15, 0.84, 1.18, '#2f9e83'], ['mermaid', 1, 1.22, 0.6, 0.6, 1.7, '#f58ca8'], ['zip2', 1, 1.85, 0.1, 0.52, 0.98, '#7fa3df'], ['waveform', 4, 2.5, 0.5, 0.76, 1.4, '#ef8a4c'],
+  ['dill', 1, -1.9, -1.0, 0.56, 0.72, '#7ec9a8'], ['skill-scanner', 1, 1.75, -1.05, 0.86, 0.76, '#a77bd0'], ['fallow', 1, -0.95, -1.35, 0.54, 0.7, '#e2b04a'], ['compiler-explorer', 1, 0.82, -1.35, 0.92, 0.74, '#5fb3c9'],
 ];
 function town(extra) {
   const s = new Spread('#2a3a70'), LIT = '#ffd773';
@@ -205,14 +209,14 @@ function town(extra) {
       // lit windows are merged changes, the dark ones belong to everybody else
       const cols = w > 0.7 ? 3 : 2, rows = Math.max(1, Math.floor((h - 0.72) / 0.27)), all = [];
       for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) all.push([-hw + w * (k + 0.5) / cols - 0.07 + (h < 0.8 ? (k ? 0.035 : -0.035) * (cols === 2) : 0), h - (h < 0.8 ? 0.56 : 0.6) - r * 0.27]);
-      const lit = new Set([...Array(fixes)].map((_, i) => (i * 2 + n) % all.length));
+      const lit = new Set([...Array(fixes)].map((_, i) => (i * 2 + n + Math.floor(i * 2 / all.length)) % all.length));
       p.add(all.flatMap(([a, b]) => rect(a, b, 0.14, 0.17)), '#1b2750', 1, { edge: 0.2 }); glowing = all.filter((_, i) => lit.has(i));
       p.add(rect(-0.06, 0, 0.12, h < 0.8 ? 0.2 : 0.25, 0.02), '#7d4630', 2);
     }, { from: 0.3 + (n % 5) * 0.06 });
     for (const [a, b] of glowing) lights.push(s.on(piece, p => p.add(rect(a, b, 0.14, 0.17), LIT, 0.5, { glow: 1, edge: 0.2 })));
     piece.name = name; return piece;
   });
-  for (const [x, y, k] of [[-2.6, -1.35, 1], [0.95, -1.3, 0.9], [2.6, -1.4, 1.05], [-1.42, -1.05, 0.6], [2.95, -0.05, 0.8], [-2.98, 0.0, 0.9]])
+  for (const [x, y, k] of [[-2.6, -1.35, 1], [1.42, -1.75, 0.6], [2.6, -1.4, 1.05], [-1.42, -1.05, 0.6], [2.95, -0.05, 0.8], [-2.98, 0.0, 0.9]])
     s.flap(x, y, p => p.add(rect(-0.03, 0, 0.06, 0.24 * k), '#6b4632', 0).add(poly([-0.24 * k, 0.16 * k], [0.24 * k, 0.16 * k], [0, 0.6 * k]), '#2f8f78', 1).add(poly([-0.18 * k, 0.38 * k], [0.18 * k, 0.38 * k], [0, 0.76 * k]), '#49ad92', 2));
   extra.houses = houses; extra.lights = lights;
   return s;
