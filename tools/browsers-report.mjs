@@ -16,6 +16,7 @@ for (const r of rows) {
     if (p.wide) problems.push(`page ${p.page} is ${p.wide} px wide`);
     for (const c of p.cut) problems.push(`page ${p.page} cut off: ${c.name}`);
     for (const u of p.under) problems.push(`page ${p.page} under the book: ${u.name}`);
+    for (const b of p.behind ?? []) problems.push(`page ${p.page} behind the buttons at y ${b.top}: ${b.name}`);
     for (const s of p.small) problems.push(`page ${p.page} small target ${s.w}x${s.h}: ${s.name}`);
   }
   for (const f of r.focus) {

@@ -71,6 +71,10 @@ async function run(size, mode) {
       else await page.evaluate(i => window.lab.go(i), i);
       await wait(flat ? 300 : 2500);   // the soft shadows build up once the book is still
       await page.screenshot({ path: `${dir}/page-${i}.png` });
+      if (process.env.LOG_PICTURES && size.phone && size.width < 700 && mode === 'normal') {
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 55, scale: 'css' });
+        console.log(`PICTURE ${NAME}/${size.name}/${mode}/page-${i} ${jpg.toString('base64')}`);
+      }
       const look = await page.evaluate(check, i);
       const turn = flat || i === count - 1 ? null : await page.evaluate(turnFrames, i);
       result.pages.push({ page: i, ...look, turn });
@@ -85,7 +89,9 @@ async function run(size, mode) {
 // What is wrong on the page in view: wider than the screen, cut off at the edges, under the book, or too small to tap.
 function check(i) {
   const section = document.querySelectorAll('main > section')[i], canvas = document.querySelector('canvas');
-  const W = innerWidth, H = innerHeight, small = [], cut = [], under = [];
+  const W = innerWidth, H = innerHeight, small = [], cut = [], under = [], behind = [];
+  // the round buttons at the bottom right: words must not lie under them where they can't be read
+  const keys = [...document.querySelectorAll('.turn button')].filter(b => getComputedStyle(b).display !== 'none' && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect());
   const book = getComputedStyle(canvas).display === 'none' ? null : canvas.getBoundingClientRect();
   const name = e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 50);
   const shown = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
@@ -102,8 +108,13 @@ function check(i) {
     if (r.left < -1 || r.right > W + 1) cut.push({ name: name(e), left: Math.round(r.left), right: Math.round(r.right) });
     // on a phone the book lies on top of the words: words must not slide under it while their page is open
     if (book && book.height < H && r.top < book.bottom - 1 && r.bottom > book.top) under.push({ name: name(e), top: Math.round(r.top), book: Math.round(book.bottom) });
+    if (['P', 'H1', 'H2', 'A', 'BUTTON', 'DL', 'UL'].includes(e.tagName)) {
+      // each line of the element on its own, so a short last line next to the buttons does not count
+      for (const line of e.getClientRects()) if (keys.some(k => line.left < k.right && line.right > k.left && line.top < k.bottom && line.bottom > k.top)) { behind.push({ name: name(e), top: Math.round(line.top) }); break; }
+    }
   }
-  return { wide: document.documentElement.scrollWidth > W + 1 ? document.documentElement.scrollWidth : 0, small, cut, under };
+  const last = [...section.children].filter(shown).at(-1)?.getBoundingClientRect();
+  return { wide: document.documentElement.scrollWidth > W + 1 ? document.documentElement.scrollWidth : 0, small, cut, under, behind, end: last ? Math.round(last.bottom) : null, keysTop: keys.length ? Math.round(Math.min(...keys.map(k => k.top))) : null, tall: Math.round(section.getBoundingClientRect().height) };
 }
 
 // Turns to the next page and times every frame while it turns.

@@ -27,6 +27,8 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps ${{ matrix.browser }}
       - name: Look at every page
+        env:
+          LOG_PICTURES: '1'
         run: |
           python3 -m http.server 4173 > /dev/null 2>&1 &
           sleep 1
