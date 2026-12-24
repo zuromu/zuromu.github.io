@@ -13,9 +13,23 @@ const quad = (fragmentShader, uniforms) => {
   return s;
 };
 
+// Soft shadows let the graphics chip compare depths. Where it can't (the iPhone simulator), it says "in shadow" everywhere
+// without an error, so ask it once with a known answer.
+function compares(g) {
+  const p = g.createProgram(), add = (type, body) => { const s = g.createShader(type); g.shaderSource(s, '#version 300 es\nprecision highp float; ' + body); g.compileShader(s); g.attachShader(p, s); g.deleteShader(s); };
+  add(g.VERTEX_SHADER, 'void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }');
+  add(g.FRAGMENT_SHADER, 'uniform highp sampler2DShadow s; out vec4 c; void main() { c = vec4(texture(s, vec3(.5, .5, .2))); }');
+  g.linkProgram(p); g.useProgram(p);
+  const map = g.createTexture(), out = new Uint8Array(4); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, map);
+  g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT32F, 1, 1, 0, g.DEPTH_COMPONENT, g.FLOAT, new Float32Array([0.5]));
+  for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL]]) g.texParameteri(g.TEXTURE_2D, k, v);
+  g.drawArrays(g.TRIANGLES, 0, 3); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, out);
+  g.deleteTexture(map); g.deleteProgram(p); return out[0] > 0;
+}
+
 export function createStage(canvas, { small }) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+  gl.shadowMap.enabled = true; gl.shadowMap.type = compares(gl.getContext()) ? THREE.PCFShadowMap : THREE.BasicShadowMap; gl.resetState();
   gl.toneMapping = THREE.NoToneMapping; gl.setClearColor(0x000000, 1);
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 1, 60);
