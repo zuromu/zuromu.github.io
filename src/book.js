@@ -27,10 +27,10 @@ export class Spread {
     const p = this.#piece(mesh, (r, l) => F.flap(Math.sign(x) || 1, r, l, x, y, from, lift ? F.float(Math.sign(x) || 1, r, l, lift) : null, p.up));
     p.up = 1; return p;   // up: 0 lies down on the page again
   }
-  // A loose strip that stays flat: on a page, or sticking out from under it. `pull` moves it away from the reader
+  // A loose strip that stays flat: on a page, or sticking out from under it. `pull` moves it away from the reader, `turn` spins it
   strip(x, y, z, draw) {
-    const p = this.#piece(this.#sheet(draw).mesh(), (r, l) => { const f = F.page(Math.sign(x) || 1, r, l); return { ...f, o: F.at(f, [x, y + p.pull, z + (Math.sign(x) || 1) * this.tilt]) }; });
-    p.pull = 0; return p;
+    const p = this.#piece(this.#sheet(draw).mesh(), (r, l) => { const f = F.page(Math.sign(x) || 1, r, l), c = Math.cos(p.turn), n = Math.sin(p.turn), mix = (a, b) => f.x.map((v, i) => v * a + f.y[i] * b); return { ...f, x: mix(c, n), y: mix(-n, c), o: F.at(f, [x, y + p.pull, z + (Math.sign(x) || 1) * this.tilt]) }; });
+    p.pull = p.turn = 0; return p;
   }
   // Ride along on another piece, moved inside its plane
   on(piece, draw, z = 1) {

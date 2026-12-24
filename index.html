@@ -16,8 +16,8 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/dela.woff2" as="font" type="font/woff2" crossorigin>
 <script>if (window.WebGL2RenderingContext) document.documentElement.className = ""; // the plain page is the default, the book needs WebGL</script>
-<link rel="stylesheet" href="style.css?v=6">
-<script type="module" src="book.js?v=6" onerror="document.documentElement.className = 'flat'"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script type="module" src="book.js?v=7" onerror="document.documentElement.className = 'flat'"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -52,7 +52,7 @@
   <section id="hello">
     <h2>Hi, I’m looking for an internship</h2>
     <p>I’m a second-year computer science student at Universitas Indonesia. I’d like to work in software engineering, DevOps or anything close to it.</p>
-    <p>The next pages are two tools I made, a town of projects I helped fix, and a basketball court.</p>
+    <p>The next pages are two tools I made, a town of projects I helped fix, and a basketball court. <span data-paper>To move the sun, <button class="link" type="button" data-spin>turn the paper wheel</button>.</span></p>
     <p class="row"><a href="https://www.linkedin.com/in/ahmadhoesin/">LinkedIn</a> <a href="https://github.com/zuromu">GitHub</a></p>
   </section>
 
@@ -60,16 +60,16 @@
     <h2>Sceleton tells students what’s due before it’s late</h2>
     <p>My faculty’s Moodle has every deadline, but it’s easy to miss one. This browser extension shows the next two weeks, reminds you in time and tells you when a lecturer uploads something new. It never sees your password. <span data-paper>To let the days go by, <button class="link" type="button" data-pull>pull the paper tab</button>.</span></p>
     <button class="photo" type="button" aria-label="Enlarge the Sceleton screenshot"><img src="img/sceleton-small.webp" data-full="img/sceleton.webp" width="1130" height="740" alt="The Sceleton dashboard, with a two week strip of deadlines and a list of what is due next"></button>
-    <p class="small">JavaScript, for Edge and Chrome. Open source under MIT.</p>
     <p class="row"><a href="https://github.com/zuromu/sceleton">Code</a> <a href="https://github.com/zuromu/sceleton/releases/latest">Download</a></p>
+    <p class="small">JavaScript without a framework, for Edge and Chrome. If Moodle won’t hand over the data, it reads the normal page instead. Open source under MIT.</p>
   </section>
 
   <section id="dropdone" class="light">
     <h2>Dropdone is a short list, one click away in the Mac menu bar</h2>
     <p>Most to-do apps want a whole window. This one drops down, shows how many things are left and gets out of the way. Wrong clicks can be undone and everything stays on your Mac. <span data-paper>The paper one works too, so tick something off.</span></p>
     <button class="photo" type="button" aria-label="Enlarge the Dropdone screenshot"><img src="img/dropdone.webp" data-full="img/dropdone.webp" width="806" height="520" loading="lazy" alt="The Dropdone list open under the Mac menu bar, with four items left"></button>
-    <p class="small">Swift, for macOS 26 and later. Open source under MIT.</p>
     <p class="row"><a href="https://github.com/zuromu/dropdone">Code</a> <a href="https://github.com/zuromu/dropdone/releases/latest">Download</a></p>
+    <p class="small">Swift, for macOS 26 and later. If the saved list is ever damaged, it keeps a copy before starting a new one. Open source under MIT.</p>
   </section>
 
   <section id="open-source" class="light">

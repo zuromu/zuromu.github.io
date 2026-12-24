@@ -170,6 +170,17 @@ function start() {
   const nextDay = () => pullTo(day < DAYS ? day + 1 : 0);
   pull(0);
   $('[data-pull]').addEventListener('click', nextDay);
+  // the wheel on the first page: it carries the sun around the book, lower and warmer on the far side
+  const SUN = stage.sun.clone(), EVENING = new THREE.Color('#ffb27a'); let spun = 0, spinner = null;
+  const sunTo = a => { spun = a; extra.wheel.turn = a; wake(); };
+  const nextHour = () => { const a = spun; acts.delete(spinner); spinner = act(1100, t => sunTo(a + smooth(t) * Math.PI / 3)); };
+  $('[data-spin]').addEventListener('click', nextHour);
+  function sunlight() {
+    const near = smooth(clamp((1 - Math.abs(p - 1)) / 0.7, 0, 1)), turn = Math.atan2(Math.sin(spun), Math.cos(spun)) * near, low = (1 - Math.cos(turn)) / 2;   // only on its own page
+    const y = lerp(SUN.y, 0.42, low), flat = Math.sqrt(1 - y * y) / Math.hypot(SUN.x, SUN.z), c = Math.cos(turn), n = Math.sin(turn);
+    stage.sun.set((SUN.x * c + SUN.z * n) * flat, y, (SUN.z * c - SUN.x * n) * flat); const dusk = smooth(clamp(0.5 - stage.sun.z * 0.87, 0, 1)) * near * (1 - night);   // 0 in front of the book, 1 behind it
+    mood.tint.lerp(EVENING, dusk * 0.75); mood.fill += dusk * 0.42; mood.sky += dusk * 0.16;   // light bounces back from the table, so the name stays readable against the sun
+  }
   const wave = () => sound.tap() || act(1500, t => { extra.wave.inner.rotation.z = 0.35 + Math.sin(t * Math.PI * 6) * 0.28 * Math.sin(t * Math.PI); });
   const hop = (piece, h = 0.16) => sound.tap() || act(520, t => { piece.lift = Math.sin(t * Math.PI) * h; }, () => { piece.lift = 0; });
   function visit(house) {
@@ -189,7 +200,7 @@ function start() {
   spreads[1].pieces.forEach(q => { if (q.mesh.isGroup || q.skeleton) tap(1, q.mesh, wave); });
   extra.skeleton.forEach(q => tap(1, q.mesh, wave));
   extra.bones.forEach(b => Object.values(b.cuts).forEach(q => tap(1, q.mesh, () => hop(b.now, 0.3))));
-  tap(1, extra.tab.mesh, nextDay);
+  tap(1, extra.tab.mesh, nextDay); tap(0, extra.wheel.mesh, nextHour);
   extra.rows.forEach(r => tap(2, r.row.mesh, () => tick(r)));
   extra.houses.forEach(h => tap(3, h.mesh, () => visit(h)));
   tap(4, ball, shoot); tap(4, extra.hoop[0].mesh, shoot); tap(4, extra.hoop[1].mesh, shoot);
@@ -210,19 +221,24 @@ function start() {
   const point = e => { const r = canvas.getBoundingClientRect(); hand.tx = (e.clientX - r.left) / r.width * 2 - 1; hand.ty = 1 - (e.clientY - r.top) / r.height * 2; if (within || dark) wake(); };
   // inside a page the same hand looks around instead: a mouse by moving, a finger by dragging
   let drag = null, grip = null;
+  const take = (e, g) => { e.stopImmediatePropagation(); stopGlide(); grip = g; canvas.setPointerCapture(e.pointerId); canvas.classList.add('held'); };
   canvas.addEventListener('pointerdown', e => {
     point(e); if (e.button || !e.isPrimary) return;
-    if (!within && under(e) === extra.tab.mesh) {   // one step of pulling, measured on the screen
+    const held = !within && under(e);
+    if (held && held === extra.wheel.mesh) {   // the front of the wheel follows the hand
+      const x = v => new THREE.Vector3(v, 0.2, 2.6).project(camera).x, r = canvas.getBoundingClientRect(), a = spun;
+      take(e, { x: e.clientX, px: (x(2.18) - x(1.62)) / 2 * r.width, run: g => sunTo(a + (g.now.clientX - g.x) / g.px), far: g => g.now.clientX - g.x, tap: nextHour }); acts.delete(spinner);
+    }
+    if (held && held === extra.tab.mesh) {   // one step of pulling, measured on the screen
       const y = z => new THREE.Vector3(1.62, 0.2, z).project(camera).y, r = canvas.getBoundingClientRect();
-      e.stopImmediatePropagation(); stopGlide(); acts.delete(puller); grip = { y: e.clientY, v: pulled, px: (y(2.1) - y(3.1)) / 2 * r.height * PULL, moved: false };
-      canvas.setPointerCapture(e.pointerId); canvas.classList.add('held');
+      take(e, { y: e.clientY, v: pulled, px: (y(2.1) - y(3.1)) / 2 * r.height * PULL, run: g => pull(g.v + (g.now.clientY - g.y) / g.px), far: g => g.now.clientY - g.y, tap: nextDay, end: () => pullTo(Math.round(pulled)) }); acts.delete(puller);
     }
     if (!within) return;
     e.stopImmediatePropagation(); drag = { x: e.clientX, y: e.clientY, tx: eye.tx, ty: eye.ty, moved: false }; canvas.setPointerCapture(e.pointerId);
   });
   addEventListener('pointermove', e => {
     if (e.isPrimary) point(e);
-    if (grip) { const d = e.clientY - grip.y; if (Math.abs(d) > 5) grip.moved = true; if (grip.moved) pull(grip.v + d / grip.px); return; }
+    if (grip) { grip.now = e; if (Math.abs(grip.far(grip)) > 5) grip.moved = true; if (grip.moved) grip.run(grip); return; }
     if (!within) return;
     if (e.pointerType === 'mouse') { eye.tx = hand.tx; eye.ty = hand.ty; canvas.style.cursor = under(e) ? 'pointer' : 'default'; return; }
     if (!drag) return;
@@ -231,7 +247,7 @@ function start() {
   });
   canvas.addEventListener('pointerup', e => { const d = drag; drag = null; if (within && d && !d.moved) { say(); under(e)?.userData.tap?.(); } });
   canvas.addEventListener('pointercancel', () => { drag = null; });
-  const letGo = () => { if (!grip) return; const g = grip; grip = null; canvas.classList.remove('held'); if (g.moved) pullTo(Math.round(pulled)); else nextDay(); };
+  const letGo = () => { if (!grip) return; const g = grip; grip = null; canvas.classList.remove('held'); if (g.moved) g.end?.(); else g.tap(); };
   canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
   canvas.addEventListener('touchstart', e => { if (grip) e.preventDefault(); }, { passive: false });   // the finger moves the tab, not the page
   canvas.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary || within) return; stopGlide(); hold = { y0: scrollY, x: e.clientX, y: e.clientY, p, last: e.clientX, v: 0, t: performance.now(), moved: false, id: e.pointerId }; });
@@ -323,7 +339,7 @@ function start() {
     const i = Math.min(BG.length - 2, Math.floor(p)), f = p - i, k = smooth(clamp((f - 0.2) / 0.6, 0, 1)), late = i === 4 ? 1 - k : i === 3 ? k : 0;
     bg.lerpColors(BG[i], BG[i + 1], k); if (night) bg.lerp(swatch.copy(bg).multiply(DARK.tint).multiplyScalar(0.2), night); root.style.setProperty('--page', `#${bg.getHexString()}`);
     for (const n of ['key', 'sky', 'fill']) mood[n] = lerp(lerp(DAY[n], NIGHT[n], late), DARK[n], night);
-    mood.tint.lerpColors(DAY.tint, NIGHT.tint, late).lerp(DARK.tint, night); mood.torch = night * 1.25;
+    mood.tint.lerpColors(DAY.tint, NIGHT.tint, late).lerp(DARK.tint, night); mood.torch = night * 1.25; sunlight();
     const swept = smooth(clamp(p / 0.7, 0, 1));
     for (const s of scraps) { const { x, y, turn } = s.userData; s.visible = p < 0.7; s.position.x = x * (1 + swept * 1.6); s.position.z = y * (1 + swept * 1.6); s.rotation.y = turn + swept * Math.sign(x) * 0.9; }
     evening(); book.turn(p + lift, eye.in);
@@ -377,7 +393,7 @@ function start() {
   // the cover breathes once, so you can see that it opens
   if (!calm && p === 0) setTimeout(() => act(1500, t => { lift = p < 0.01 ? Math.sin(t * Math.PI) ** 2 * 0.2 : 0; }, () => { lift = 0; }), 700);
   requestAnimationFrame(frame);
-  if (location.search === '?lab') window.lab = { extra, pull, VIEWS, eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
+  if (location.search === '?lab') window.lab = { pull, sunTo, VIEWS, eye, hand, wake, step, go: i => { scrollTo(0, tops[i]); p = i; dipped = true; wake(); }, stage, extra, ball, plane, draw, set p(v) { p = v; }, acts, get p() { return p; }, scrollToPage, taps, camera, book, HOUSES };
 }
 
 const dialog = $('dialog');

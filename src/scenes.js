@@ -4,6 +4,8 @@ import { Spread } from './book.js';
 import { Sheet, rect, poly, oval, ring, stroke, arc, move, text, width, rnd } from './paper.js';
 
 const INK = '#1d2440', WHITE = '#fffdf8';
+// a word that sticks out of the page has to be findable: same red paper, same white letters
+const HANDLE = '#e5563f';
 const cloud = (x, y, s = 1) => [...oval(x - 0.22 * s, y, 0.16 * s), ...oval(x, y + 0.08 * s, 0.22 * s), ...oval(x + 0.24 * s, y, 0.17 * s), ...rect(x - 0.24 * s, y - 0.16 * s, 0.5 * s, 0.16 * s)];
 const bone = (x, y, len, r, up = false) => { const e = [[0, r * 0.7], [0, -r * 0.7], [len, r * 0.7], [len, -r * 0.7]].map(([a, b]) => oval(a, b, r, r, 0, 360, 20)).flat(); return move([...e, ...rect(0, -r * 0.62, len, r * 1.24)], x, y, 1, up ? Math.PI / 2 : 0); };
 const leaf = (x, y, l, w, turn) => move([{ pts: [...Array(13)].map((_, i) => [i / 12 * l, Math.sin(i / 12 * Math.PI) * w]).concat([...Array(11)].map((_, i) => [(11 - i) / 12 * l, -Math.sin((11 - i) / 12 * Math.PI) * w])), holes: [] }], x, y, 1, turn);
@@ -59,7 +61,7 @@ export function desk() {
 }
 
 // 1. Hello
-function hello() {
+function hello(extra) {
   const s = new Spread('#2f9e83');
   s.print(p => {
     p.add(oval(0, -0.3, 2.75, 1.45), '#3db195', 0);
@@ -88,6 +90,11 @@ function hello() {
   s.flap(-2.68, 1.25, p => { p.add(rect(-0.03, 0, 0.06, 0.5), '#7a4a2b', 0); for (const [x, y, r] of [[-0.14, 0.5, 0.2], [0.15, 0.55, 0.22], [0, 0.78, 0.22]]) p.add(oval(x, y, r), '#8ad6bb', 1); });
   s.flap(-1.1, -1.55, p => { for (const [t, c] of [[2.2, '#f6b93b'], [1.57, '#ffd36e'], [0.95, '#f6b93b']]) p.add(leaf(0, 0, 0.42, 0.07, t), c, t === 1.57 ? 1 : 0); });
   s.flap(1.35, -1.5, p => { for (const t of [2.3, 1.57, 0.85]) p.add(leaf(0, 0, 0.36, 0.06, t), '#f58ca8', t === 1.57 ? 1 : 0); });
+  // a wheel, half hidden inside the page: turning it moves the sun
+  extra.wheel = s.strip(1.62, -2.1, -0.02, p => {
+    p.add([{ pts: [...Array(120)].map((_, i) => { const a = i / 120 * Math.PI * 2, r = 0.56 + Math.cos(a * 20) * 0.018; return [Math.cos(a) * r, Math.sin(a) * r]; }), holes: [] }], HANDLE, 0, { thick: 0.014 });
+    for (let i = 0; i < 4; i++) p.add(move(text('TURN', 0, -0.42, 0.15), 0, 0, 1, i * Math.PI / 2), WHITE, 0.7, { edge: 0, thick: 0.004 }).add(move(star(0, -0.4, 0.075), 0, 0, 1, (i + 0.5) * Math.PI / 2), '#ffd36e', 0.7, { edge: 0, thick: 0.004 });
+  });
   return s;
 }
 
@@ -134,7 +141,7 @@ function sceleton(extra) {
     return l && { i, cuts: Object.fromEntries((i ? ['today', 'soon', 'later', 'done'] : ['late']).map(k => [k, s.flap(x, -0.36, p => p.add(bone(0, 0.09, l - 0.1, 0.095, true), COLORS[k], 0), { from: 0.4 + i * 0.03 })])) };
   }).filter(Boolean);
   // the tab that sticks out of the page, with the rest of its strip hidden inside
-  extra.tab = s.strip(1.62, -2.1, -0.02, p => p.add(rect(-0.36, -0.42, 0.72, 1.26, 0.07), '#e5563f', 0, { thick: 0.014 }).add(text('PULL', 0, -0.26, 0.19), WHITE, 0.7, { edge: 0, thick: 0.004 }).add(poly([-0.07, -0.31], [0, -0.38], [0.07, -0.31]), WHITE, 0.7, { edge: 0, thick: 0.004 }));
+  extra.tab = s.strip(1.62, -2.1, -0.02, p => p.add(rect(-0.36, -0.42, 0.72, 1.26, 0.07), HANDLE, 0, { thick: 0.014 }).add(text('PULL', 0, -0.26, 0.19), WHITE, 0.7, { edge: 0, thick: 0.004 }).add(poly([-0.07, -0.31], [0, -0.38], [0.07, -0.31]), WHITE, 0.7, { edge: 0, thick: 0.004 }));
   extra.today = today; extra.clock = hold;
   extra.wave = wave; extra.bones = bones; extra.skeleton = sk;
   return s;
@@ -280,5 +287,5 @@ function letter(extra) {
 
 export function createSpreads() {
   const extra = {};
-  return { extra, spreads: [hello(), sceleton(extra), dropdone(extra), town(extra), court(extra), letter(extra)] };
+  return { extra, spreads: [hello(extra), sceleton(extra), dropdone(extra), town(extra), court(extra), letter(extra)] };
 }

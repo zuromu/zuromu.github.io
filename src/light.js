@@ -72,7 +72,7 @@ export function createStage(canvas, { small }) {
   // how bright an empty table is under these exact lights, so the page background stays its true colour
   const empty = (k, s) => { ref.value = (mood.key * k + mood.sky * s + mood.fill) * mood.tint.g; };
   return {
-    gl, scene, camera, mood, table, lens, torch, bg: show.u.bg.value,
+    gl, scene, camera, mood, sun: KEY, table, lens, torch, bg: show.u.bg.value,
     shift(x, y) { view = [-x * dots, -y * dots]; },
     size(cw, ch, dpr) {
       dots = dpr; w = Math.round(cw * dpr); h = Math.round(ch * dpr);
