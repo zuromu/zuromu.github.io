@@ -74,6 +74,8 @@ function start() {
   let tops = [], vh = innerHeight;   // vh: the height of one page of words, which ignores a phone's address bar
   const measure = () => { tops = sections.map(s => s.offsetTop); vh = parseFloat(getComputedStyle(sections[0]).minHeight) || innerHeight; };
   const turnFrom = i => tops[i + 1] - vh;   // the page starts to turn when its words run out
+  // how far down a page can be read before it turns. The last page never turns, it just ends
+  const lastLine = i => Math.max(tops[i], i < tops.length - 1 ? turnFrom(i) : root.scrollHeight - innerHeight);
   const pageAt = y => {
     let p = 0;
     for (let i = 0; i < tops.length - 1 && y > turnFrom(i); i++) p = i + Math.min(1, (y - turnFrom(i)) / vh);
@@ -190,7 +192,7 @@ function start() {
     if (within) return say(e);
     // keep the page open: only scroll inside the words of this page
     const y = scrollY + e.getBoundingClientRect().top - (wide ? innerHeight * 0.4 : canvas.clientHeight + 24);
-    const to = clamp(y, tops[4], Math.max(tops[4], turnFrom(4)));
+    const to = clamp(y, tops[4], lastLine(4));
     if (Math.abs(to - scrollY) > 8) { root.style.scrollSnapType = 'none'; glide = { i: 4, a: scrollY, b: to, t0: performance.now(), ms: calm ? 1 : 500 }; }
   }
 
@@ -267,7 +269,7 @@ function start() {
     if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null; canvas.classList.remove('held');
     if (h.moved) { 
       const base = Math.round(h.p), d = p - base, flick = performance.now() - h.t < 100 && Math.abs(h.v) > 0.45 && Math.sign(-h.v) === Math.sign(d), to = Math.abs(d) > 0.35 || flick ? base + Math.sign(d) : base;
-      scrollToPage(to, 650, to === base ? clamp(h.y0, tops[base], Math.max(tops[base], turnFrom(base))) : undefined);   // not turned: back to the line you were reading
+      scrollToPage(to, 650, to === base ? clamp(h.y0, tops[base], lastLine(base)) : undefined);   // not turned: back to the line you were reading
     }
     else if (e.type === 'pointerup') under(e)?.userData.tap?.();
   };
@@ -386,7 +388,7 @@ function start() {
   $('main').addEventListener('focusin', e => {
     const i = sections.indexOf(e.target.closest('section')); if (e.target === sections[i] || !e.target.matches(':focus-visible')) return;
     const y = scrollY + e.target.getBoundingClientRect().top - (wide ? innerHeight * 0.4 : canvas.clientHeight + 24);
-    scrollToPage(i, 500, clamp(y, tops[i], Math.max(tops[i], turnFrom(i))));
+    scrollToPage(i, 500, clamp(y, tops[i], lastLine(i)));
   });
   new ResizeObserver(() => { measure(); wake(); }).observe($('main'));
   resize(); p = pageAt(scrollY); draw(); document.fonts?.ready.then(resize);
