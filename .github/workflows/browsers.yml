@@ -30,7 +30,7 @@ jobs:
         run: |
           python3 -m http.server 4173 > /dev/null 2>&1 &
           sleep 1
-          node tools/browsers.mjs ${{ matrix.browser }}
+          if [ "${{ matrix.browser }}" = firefox ]; then xvfb-run -a node tools/browsers.mjs firefox; else node tools/browsers.mjs ${{ matrix.browser }}; fi
           node tools/browsers-report.mjs
       - uses: actions/upload-artifact@v4
         if: always()

@@ -23,7 +23,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function launch(mode) {
   const nowebgl = mode === 'nowebgl';
   if (NAME === 'chromium') return chromium.launch({ args: nowebgl ? ['--disable-webgl', '--disable-webgl2', '--disable-3d-apis'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  if (NAME === 'firefox') return firefox.launch({ firefoxUserPrefs: nowebgl ? { 'webgl.disabled': true } : { 'webgl.force-enabled': true } });
+  // headless Firefox has no WebGL on a machine without a graphics chip, so it runs in a screen of its own (xvfb-run)
+  if (NAME === 'firefox') return firefox.launch({ headless: !process.env.DISPLAY, firefoxUserPrefs: nowebgl ? { 'webgl.disabled': true } : { 'webgl.force-enabled': true } });
   return webkit.launch();
 }
 
@@ -127,7 +128,8 @@ async function walkKeys(page, dir) {
     const f = await page.evaluate(() => {
       const e = document.activeElement;
       if (!e || e === document.body) return null;
-      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      // a link that wraps onto two lines has a gap in the middle of its box, so look at the middle of its first line
+      const r = e.getBoundingClientRect(), line = e.getClientRects()[0] ?? r, x = line.left + Math.min(line.width / 2, 8), y = line.top + line.height / 2;
       const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y)));
       const s = getComputedStyle(e), ring = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
       return {
@@ -135,6 +137,7 @@ async function walkKeys(page, dir) {
         onScreen: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
         covered: !!top && top !== e && !e.contains(top),
         ring, page: [...document.querySelectorAll('main > section')].indexOf(e.closest('section')),
+        book: window.lab ? Math.round(window.lab.p * 100) / 100 : null, scrollY: Math.round(scrollY), under: top ? top.tagName.toLowerCase() + (top.className ? '.' + top.className : '') : '',
       };
     });
     if (!f) continue;

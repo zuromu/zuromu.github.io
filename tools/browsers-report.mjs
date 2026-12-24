@@ -18,10 +18,13 @@ for (const r of rows) {
     for (const u of p.under) problems.push(`page ${p.page} under the book: ${u.name}`);
     for (const s of p.small) problems.push(`page ${p.page} small target ${s.w}x${s.h}: ${s.name}`);
   }
-  for (const f of r.focus) if (!f.onScreen || f.covered || !f.ring) problems.push(`focus ${f.onScreen ? '' : 'off screen '}${f.covered ? 'covered ' : ''}${f.ring ? '' : 'no ring '}on ${f.name}`);
+  for (const f of r.focus) {
+    const away = f.book !== null && f.page >= 0 && Math.abs(f.book - f.page) > 0.5;   // the book shows another page than the one with the focus
+    if (!f.onScreen || f.covered || !f.ring || away) problems.push(`focus ${f.onScreen ? '' : 'off screen '}${f.covered ? `under ${f.under} ` : ''}${f.ring ? '' : 'no ring '}${away ? `book on page ${f.book} at y ${f.scrollY} ` : ''}on page ${f.page} ${f.name}`);
+  }
   for (const e of r.errors) problems.push(`error: ${e.slice(0, 120)}`);
   const unique = [...new Set(problems)];
-  lines.push(`| ${r.browser} | ${r.size} | ${r.mode} | ${r.readyMs} | ${r.flat ? 'yes' : 'no'} | ${turns.length ? `${worst('median')} / ${worst('p95')} / ${worst('worst')}` : ''} | ${turns.length ? turns.reduce((a, t) => a + t.over50, 0) : ''} | ${unique.slice(0, 12).join('; ').replace(/\|/g, '/')}${unique.length > 12 ? `; and ${unique.length - 12} more` : ''} |`);
+  lines.push(`| ${r.browser} | ${r.size} | ${r.mode} | ${r.readyMs} | ${r.flat ? 'yes' : 'no'} | ${turns.length ? `${worst('median')} / ${worst('p95')} / ${worst('worst')}` : ''} | ${turns.length ? turns.reduce((a, t) => a + t.over50, 0) : ''} | ${unique.slice(0, 30).join('; ').replace(/\|/g, '/')}${unique.length > 30 ? `; and ${unique.length - 30} more` : ''} |`);
 }
 writeFileSync('out/summary.md', lines.join('\n') + '\n');
 console.log(lines.join('\n'));
