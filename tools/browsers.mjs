@@ -75,6 +75,7 @@ async function run(size, mode) {
       const turn = flat || i === count - 1 ? null : await page.evaluate(turnFrames, i);
       result.pages.push({ page: i, ...look, turn });
     }
+    if (!flat && !size.phone) result.letGo = await letGo(page, count - 1);
   }
   writeFileSync(`${dir}/report.json`, JSON.stringify(result, null, 2));
   await browser.close();
@@ -117,6 +118,18 @@ async function turnFrames(i) {
   window.lab.go(i);   // back, so the next picture starts from the same place
   const sorted = [...times].sort((a, b) => a - b), q = f => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * f))] ?? 0);
   return { frames: times.length, median: q(0.5), p95: q(0.95), worst: Math.round(sorted.at(-1) ?? 0), over50: times.filter(t => t > 50).length };
+}
+
+// Grabs the last page, moves it a little and lets go: it should fall back to where it was, not to another page.
+async function letGo(page, last) {
+  await page.evaluate(last => window.lab.go(last), last);
+  await wait(1500);
+  const { width, height } = page.viewportSize(), x = width * 0.7, y = height * 0.5;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for (let k = 1; k <= 6; k++) { await page.mouse.move(x + k * 10, y); await wait(30); }
+  await page.mouse.up();
+  await wait(2000);
+  return page.evaluate(last => ({ want: last, book: Math.round(window.lab.p * 100) / 100, scrollY: Math.round(scrollY) }), last);
 }
 
 // Presses Tab through the page and notes where the focus lands, and whether it can be seen there.
