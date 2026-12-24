@@ -76,6 +76,7 @@ async function run(size, mode) {
         console.log(`PICTURE ${NAME}/${size.name}/${mode}/page-${i} ${jpg.toString('base64')}`);
       }
       const look = await page.evaluate(check, i);
+      if (!flat && size.phone) look.end = await page.evaluate(endOfPage, i);
       const turn = flat || i === count - 1 ? null : await page.evaluate(turnFrames, i);
       result.pages.push({ page: i, ...look, turn });
     }
@@ -90,8 +91,11 @@ async function run(size, mode) {
 function check(i) {
   const section = document.querySelectorAll('main > section')[i], canvas = document.querySelector('canvas');
   const W = innerWidth, H = innerHeight, small = [], cut = [], under = [], behind = [];
-  // the round buttons at the bottom right: words must not lie under them where they can't be read
+  // the round buttons at the bottom right: words must not show between them where neither can be read
   const keys = [...document.querySelectorAll('.turn button')].filter(b => getComputedStyle(b).display !== 'none' && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect());
+  // on a phone a strip of paper lies behind them, and words under the strip are hidden, not mixed with the buttons
+  const turn = document.querySelector('.turn'), strip = getComputedStyle(turn, '::before');
+  const stripTop = keys.length && strip.content !== 'none' && strip.display !== 'none' ? H - parseFloat(strip.height) : null;
   const book = getComputedStyle(canvas).display === 'none' ? null : canvas.getBoundingClientRect();
   const name = e => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 50);
   const shown = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
@@ -108,13 +112,32 @@ function check(i) {
     if (r.left < -1 || r.right > W + 1) cut.push({ name: name(e), left: Math.round(r.left), right: Math.round(r.right) });
     // on a phone the book lies on top of the words: words must not slide under it while their page is open
     if (book && book.height < H && r.top < book.bottom - 1 && r.bottom > book.top) under.push({ name: name(e), top: Math.round(r.top), book: Math.round(book.bottom) });
-    if (['P', 'H1', 'H2', 'A', 'BUTTON', 'DL', 'UL'].includes(e.tagName)) {
-      // each line of the element on its own, so a short last line next to the buttons does not count
-      for (const line of e.getClientRects()) if (keys.some(k => line.left < k.right && line.right > k.left && line.top < k.bottom && line.bottom > k.top)) { behind.push({ name: name(e), top: Math.round(line.top) }); break; }
+    if (stripTop === null && ['P', 'H1', 'H2', 'A', 'BUTTON'].includes(e.tagName)) {
+      // each line on its own, so a short last line next to the buttons does not count
+      const range = document.createRange(); range.selectNodeContents(e);
+      for (const line of range.getClientRects()) if (line.width > 1 && keys.some(k => line.left < k.right && line.right > k.left && line.top < k.bottom && line.bottom > k.top)) { behind.push({ name: name(e), top: Math.round(line.top) }); break; }
     }
   }
-  const last = [...section.children].filter(shown).at(-1)?.getBoundingClientRect();
-  return { wide: document.documentElement.scrollWidth > W + 1 ? document.documentElement.scrollWidth : 0, small, cut, under, behind, end: last ? Math.round(last.bottom) : null, keysTop: keys.length ? Math.round(Math.min(...keys.map(k => k.top))) : null, tall: Math.round(section.getBoundingClientRect().height) };
+  return { wide: document.documentElement.scrollWidth > W + 1 ? document.documentElement.scrollWidth : 0, small, cut, under, behind, strip: stripTop === null ? null : Math.round(stripTop) };
+}
+
+// Scrolls to the last line of a page's words, the furthest it goes before it turns, and says whether the last thing
+// on it is clear of the round buttons and the strip behind them.
+async function endOfPage(i) {
+  const all = [...document.querySelectorAll('main > section')], section = all[i];
+  const vh = parseFloat(getComputedStyle(all[0]).minHeight) || innerHeight;
+  const y = i < all.length - 1 ? all[i + 1].offsetTop - vh : document.documentElement.scrollHeight - innerHeight;
+  if (y <= section.offsetTop) return null;   // all of it fits without scrolling
+  window.scrollTo(0, y);
+  await new Promise(r => setTimeout(r, 400));
+  const shown = e => getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+  const last = [...section.children].filter(shown).at(-1), r = last.getBoundingClientRect();
+  const keys = [...document.querySelectorAll('.turn button')].filter(b => getComputedStyle(b).display !== 'none' && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect().top);
+  const strip = getComputedStyle(document.querySelector('.turn'), '::before'), top = keys.length ? (strip.content !== 'none' && strip.display !== 'none' ? innerHeight - parseFloat(strip.height) : Math.min(...keys)) : innerHeight;
+  const out = { name: (last.textContent || last.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), bottom: Math.round(r.bottom), clear: Math.round(top) };
+  window.lab.go(i);
+  await new Promise(r => setTimeout(r, 400));
+  return out;
 }
 
 // Turns to the next page and times every frame while it turns.
