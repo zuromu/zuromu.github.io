@@ -1,0 +1,40 @@
+name: Browsers
+
+# Opens the book in Chromium, Firefox and WebKit at four screen sizes and keeps the pictures for a week.
+# Only on the branch for this work, so the live site on main is never touched.
+on:
+  push:
+    branches: [safari-and-slow-phones]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Look at every page
+        run: |
+          python3 -m http.server 4173 > /dev/null 2>&1 &
+          sleep 1
+          node tools/browsers.mjs ${{ matrix.browser }}
+          node tools/browsers-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: out/
+          retention-days: 7
