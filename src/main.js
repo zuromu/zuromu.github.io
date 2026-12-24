@@ -327,7 +327,9 @@ function start() {
   $$('[data-house]').forEach(e => { const h = extra.houses.find(q => q.name === e.dataset.house); e.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && !h.lift) hop(h); }); });
 
   // ---- every frame
-  const links = $$('nav a'), bg = stage.bg, prev = $('[data-prev]'), next = $('[data-next]');
+  const links = $$('nav a'), bg = stage.bg, prev = $('[data-prev]'), next = $('.turn [data-next]'), bar = $('.turn'), opener = $('#cover [data-next]');
+  // on a short phone the round buttons would lie on "Open the book", which does the same as them, so the cover goes without them
+  const crowd = () => { const a = opener.getBoundingClientRect(), b = bar.getBoundingClientRect(); root.classList.toggle('crowded', shown === 0 && a.bottom > b.top - 8 && a.right > b.left && a.left < b.right); };
   let shown = -1, lit = 0;
   // the town goes dark when you leave, and its windows come on one by one when you arrive
   function evening() {
@@ -351,7 +353,7 @@ function start() {
     stand(p); if (night) shine();
     const now = clamp(Math.round(p), 0, sections.length - 1);
     if (now !== shown) {
-      shown = now; root.classList.toggle('pale', !!LIGHT[now]); prev.disabled = stepper.disabled = now === 0; next.disabled = now === sections.length - 1;
+      shown = now; root.classList.toggle('pale', !!LIGHT[now]); prev.disabled = stepper.disabled = now === 0; next.disabled = now === sections.length - 1; crowd();
       links.forEach(a => a.hash === '#' + sections[now].id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
       $('meta[name=theme-color]').content = `#${BG[now].getHexString()}`;
     }
@@ -383,7 +385,7 @@ function start() {
     stage.frame(moving);
   }
 
-  board(0); addEventListener('resize', resize); canvas.addEventListener('webglcontextrestored', wake);
+  board(0); addEventListener('resize', resize); addEventListener('resize', crowd); document.fonts?.ready.then(crowd); canvas.addEventListener('webglcontextrestored', wake);
   // tabbing to a link opens the page it is on and keeps it clear of the book
   $('main').addEventListener('focusin', e => {
     const i = sections.indexOf(e.target.closest('section')); if (e.target === sections[i] || !e.target.matches(':focus-visible')) return;
