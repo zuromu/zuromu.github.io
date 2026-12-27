@@ -1,7 +1,7 @@
 // Cutting paper: outlines go in, thick little sheets with a pale cut edge come out.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import letters from './letters.json';
+import letters from './letters.json' with { type: 'json' };
 
 const THICK = 0.018;
 export const STEP = 0.021;   // one layer of paper glued on top of another
