@@ -353,7 +353,7 @@ function start() {
     stand(p); if (night) shine();
     const now = clamp(Math.round(p), 0, sections.length - 1);
     if (now !== shown) {
-      shown = now; root.classList.toggle('pale', !!LIGHT[now]); prev.disabled = stepper.disabled = now === 0; next.disabled = now === sections.length - 1; crowd();
+      shown = now; root.classList.toggle('pale', !!LIGHT[now]); stepper.disabled = now === 0; prev.ariaDisabled = now === 0; next.ariaDisabled = now === sections.length - 1; crowd();
       links.forEach(a => a.hash === '#' + sections[now].id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
       $('meta[name=theme-color]').content = `#${BG[now].getHexString()}`;
     }
