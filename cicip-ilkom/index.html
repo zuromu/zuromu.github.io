@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cicip Ilkom: coba rasanya belajar ilmu komputer</title>
+<meta name="description" content="Lima latihan singkat untuk anak SMA yang penasaran dengan ilmu komputer. Gratis, tanpa daftar, tanpa perlu bisa ngoding.">
+<style>
+:root { --daun: #1f5a3f; --tinta: #14301f; --pandan: #cfe6b8; --santan: #fffdf4; --mawar: #d93a6a; --kunyit: #f4b731; --gula: #7a4322; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { font: 18px/1.55 "Avenir Next", "Nunito Sans", "Segoe UI", system-ui, sans-serif; color: var(--tinta); background: var(--pandan); }
+header, main, footer { max-width: 680px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 48px; padding-bottom: 28px; }
+h1 { font-size: clamp(44px, 13vw, 76px); line-height: .95; font-weight: 800; letter-spacing: -.03em; color: var(--daun); }
+header p { margin-top: 20px; font-size: 20px; max-width: 32em; }
+.nampan { display: flex; gap: 8px; margin-top: 28px; padding: 0; list-style: none; }
+.nampan a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--santan); color: var(--daun); font-weight: 700; text-decoration: none; }
+.nampan a.habis { background: var(--daun); color: var(--santan); }
+section { background: var(--santan); border-radius: 28px; padding: 28px 22px; margin-bottom: 20px; }
+h2 { font-size: 28px; line-height: 1.15; font-weight: 700; color: var(--daun); }
+section > p { margin-top: 10px; }
+.main { margin: 22px 0 14px; }
+.kabar { min-height: 3.1em; font-weight: 600; }
+.kabar.benar { color: var(--mawar); }
+details { margin-top: 12px; border-top: 1px solid #14301f22; padding-top: 12px; }
+summary { cursor: pointer; font-weight: 600; color: var(--daun); min-height: 32px; }
+details p { margin-top: 6px; }
+button, input { font: inherit; }
+button { min-height: 48px; padding: 8px 18px; border: 0; border-radius: 14px; background: var(--daun); color: var(--santan); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+button.sepi { background: #1f5a3f1c; color: var(--daun); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--mawar); outline-offset: 3px; }
+.baris { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=number] { width: 84px; min-height: 48px; border: 2px solid var(--daun); border-radius: 14px; padding: 6px 14px; background: #fff; color: inherit; }
+input[type=range] { width: 100%; min-height: 48px; accent-color: var(--mawar); }
+
+.lapis { display: grid; gap: 4px; }
+.lapis button { display: flex; justify-content: space-between; border-radius: 6px; background: #e9e4d0; color: var(--tinta); }
+.lapis button[aria-pressed=true] { background: var(--mawar); color: #fff; }
+.lapis button:first-child { border-radius: 18px 18px 6px 6px; } .lapis button:last-child { border-radius: 6px 6px 18px 18px; }
+.garis { height: 20px; border-radius: 10px; background: #e9e4d0; overflow: hidden; margin-bottom: 14px; }
+.garis div { height: 100%; background: var(--kunyit); border-radius: 10px; transition: margin .25s, width .25s; }
+.klepon { display: flex; align-items: end; justify-content: space-between; min-height: 72px; }
+.klepon button { padding: 0; min-height: 0; border-radius: 50%; background: #5f9e3f; box-shadow: inset -4px -6px 0 #14301f2e; }
+.klepon button.pilih { outline: 4px solid var(--kunyit); outline-offset: 2px; }
+.papan { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 300px; margin-bottom: 14px; }
+.papan div { aspect-ratio: 1; border-radius: 10px; background: #e9e4d0; display: grid; place-items: center; }
+.papan .lewat { background: var(--pandan); } .papan .tuju { background: var(--kunyit); }
+.papan svg { width: 62%; fill: var(--mawar); }
+.program { min-height: 48px; margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: #e9e4d0; }
+.sandi { font: 700 clamp(21px, 6.4vw, 30px)/1.3 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+footer { padding-top: 12px; padding-bottom: 60px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cicip Ilkom</h1>
+  <p>Penasaran rasanya belajar ilmu komputer? Coba lima latihan kecil ini. Gratis, tanpa daftar, dan kamu tidak perlu bisa ngoding.</p>
+  <ol class="nampan" aria-label="Lima latihan"></ol>
+</header>
+<main>
+  <section id="l1">
+    <h2>Menghitung dengan kue lapis</h2>
+    <p>Komputer hanya kenal nyala dan mati. Ketuk lapisan sampai jumlahnya <strong id="b-target"></strong>.</p>
+    <div class="main lapis" id="b-lapis"></div>
+    <p class="kabar" role="status"></p>
+    <button class="sepi" id="b-lagi">Angka lain</button>
+    <details><summary>Kenapa ini ilmu komputer?</summary><p>Ini bilangan biner. Setiap lapisan bernilai dua kali lapisan di bawahnya, jadi lima lapisan cukup untuk semua angka dari 0 sampai 31. Tambah satu lapisan, jangkauannya jadi dua kali lipat.</p></details>
+  </section>
+  <section id="l2">
+    <h2>Tebak angka, paling banyak tujuh kali</h2>
+    <p>Aku menyimpan satu angka dari 1 sampai 100. Bagian kuning menunjukkan tempat angka itu masih mungkin berada.</p>
+    <div class="main">
+      <div class="garis"><div id="t-sisa"></div></div>
+      <form class="baris" id="t-form"><label for="t-angka">Tebakanmu</label><input id="t-angka" type="number" inputmode="numeric" min="1" max="100" required><button>Tebak</button></form>
+    </div>
+    <p class="kabar" role="status"></p>
+    <button class="sepi" id="t-lagi">Mulai lagi</button>
+    <details><summary>Kenapa selalu bisa tujuh kali?</summary><p>Tebak angka di tengah. Setiap jawaban membuang setengah kemungkinan: 100, 50, 25, 12, 6, 3, 1. Namanya pencarian biner. Untuk satu juta angka pun cukup 20 tebakan.</p></details>
+  </section>
+  <section id="l3">
+    <h2>Urutkan klepon</h2>
+    <p>Susun dari kecil ke besar. Kamu hanya boleh menukar dua klepon yang bersebelahan: ketuk yang satu, lalu tetangganya.</p>
+    <div class="main klepon" id="u-baris"></div>
+    <p class="kabar" role="status"></p>
+    <button class="sepi" id="u-lagi">Susunan lain</button>
+    <details><summary>Kenapa jumlah tukarnya penting?</summary><p>Langkah paling sedikit sama dengan jumlah pasangan yang urutannya terbalik. Kalau hanya boleh menukar tetangga, data dua kali lebih banyak bisa butuh sekitar empat kali lebih banyak langkah. Karena itu ada cara mengurutkan lain yang jauh lebih cepat.</p></details>
+  </section>
+  <section id="l4">
+    <h2>Suruh robot naik tangga</h2>
+    <p>Bawa robot ke kotak kuning. Kamu hanya punya empat perintah, tetapi perintah itu boleh diulang.</p>
+    <div class="main">
+      <div class="papan" id="r-papan" role="img" aria-label="Papan lima kali lima. Robot di kiri bawah menghadap kanan, tujuan di kanan atas."></div>
+      <div class="baris" id="r-tombol"><button class="sepi" data-p="maju">Maju</button><button class="sepi" data-p="kiri">Belok kiri</button><button class="sepi" data-p="kanan">Belok kanan</button><button class="sepi" data-p="hapus">Hapus</button></div>
+      <p class="program" id="r-program" aria-live="polite"></p>
+      <div class="baris"><button class="sepi" id="r-kurang" aria-label="Kurangi pengulangan">−</button><span id="r-ulang" aria-live="polite"></span><button class="sepi" id="r-tambah" aria-label="Tambah pengulangan">+</button><button id="r-jalan">Jalankan</button></div>
+    </div>
+    <p class="kabar" role="status"></p>
+    <details><summary>Butuh petunjuk?</summary><p>Lihat satu anak tangga saja: ke kanan satu kotak, lalu ke atas satu kotak, dan robot harus kembali menghadap kanan. Pola yang diulang seperti ini disebut perulangan atau loop.</p></details>
+  </section>
+  <section id="l5">
+    <h2>Pecahkan pesan rahasia</h2>
+    <p>Setiap huruf digeser beberapa tempat dalam alfabet. Geser balik sampai kalimatnya terbaca.</p>
+    <div class="main"><p class="sandi" id="s-teks"></p><label for="s-geser">Geser balik: <span id="s-nilai">0</span></label><input id="s-geser" type="range" min="0" max="25" value="0"></div>
+    <p class="kabar" role="status"></p>
+    <details><summary>Apakah sandi ini aman?</summary><p>Tidak. Hanya ada 25 geseran, jadi siapa pun bisa mencoba semuanya, seperti yang baru kamu lakukan. Sandi modern punya begitu banyak kemungkinan kunci sehingga mencoba semuanya tidak masuk akal.</p></details>
+  </section>
+</main>
+<footer>
+  <p>Dibuat oleh Ahmad Hoesin, mahasiswa ilmu komputer Universitas Indonesia, untuk siswa yang ingin tahu. Ini bukan halaman resmi kampus. Tidak ada data yang dikirim ke mana pun.</p>
+</footer>
+<script>
+const $ = (id) => document.getElementById(id), acak = (n) => Math.floor(Math.random() * n);
+const habis = new Set();
+for (let i = 1; i <= 5; i++) $('l1').closest('body').querySelector('.nampan').insertAdjacentHTML('beforeend', `<li><a href="#l${i}" aria-label="Latihan ${i}">${i}</a></li>`);
+function kabar(n, teks, benar = false) {
+  const p = $('l' + n).querySelector('.kabar'); p.textContent = teks; p.classList.toggle('benar', benar);
+  if (!benar) return;
+  habis.add(n); const a = document.querySelectorAll('.nampan a')[n - 1]; a.className = 'habis'; a.setAttribute('aria-label', `Latihan ${n}, selesai`);
+  if (habis.size === 5) p.textContent += ' Kelima latihan selesai. Kalau kamu menikmatinya, ilmu komputer mungkin cocok untukmu.';
+}
+
+// 1. Biner
+let target = 0, nyala = 0;
+function lapisBaru() { let t; do t = 5 + acak(27); while (t === target); target = t; nyala = 0; $('b-target').textContent = target; lapis(); }
+function lapis() {
+  for (const b of $('b-lapis').children) b.setAttribute('aria-pressed', !!(nyala & b.value));
+  kabar(1, nyala === target ? `Pas! ${target} dalam biner adalah ${target.toString(2).padStart(5, '0')}.` : `Jumlah sekarang: ${nyala}`, nyala === target);
+}
+for (const v of [16, 8, 4, 2, 1]) { const b = document.createElement('button'); b.value = v; b.innerHTML = `<span>Lapisan</span><span>${v}</span>`; b.onclick = () => { nyala ^= v; lapis(); }; $('b-lapis').append(b); }
+$('b-lagi').onclick = lapisBaru; lapisBaru();
+
+// 2. Pencarian biner
+let rahasia, bawah, atas, tebakan;
+function sisa() { $('t-sisa').style.marginLeft = bawah - 1 + '%'; $('t-sisa').style.width = atas - bawah + 1 + '%'; }
+function tebakBaru() { rahasia = 1 + acak(100); bawah = 1; atas = 100; tebakan = 0; $('t-form').querySelector('button').disabled = false; $('t-angka').value = ''; sisa(); kabar(2, 'Kamu punya 7 tebakan.'); }
+$('t-form').onsubmit = (e) => {
+  e.preventDefault(); const n = +$('t-angka').value; tebakan++;
+  if (n === rahasia) { bawah = atas = n; sisa(); $('t-form').querySelector('button').disabled = true; return kabar(2, `Benar, angkanya ${n}! Kamu butuh ${tebakan} tebakan.`, true); }
+  if (n < rahasia) bawah = Math.max(bawah, n + 1); else atas = Math.min(atas, n - 1);
+  sisa(); $('t-angka').select();
+  if (tebakan === 7) { $('t-form').querySelector('button').disabled = true; return kabar(2, `Tebakan habis. Angkanya ${rahasia}. Coba lagi, dan mulai dari tengah.`); }
+  kabar(2, `${n} terlalu ${n < rahasia ? 'kecil' : 'besar'}. Sisa ${7 - tebakan} tebakan.`);
+};
+$('t-lagi').onclick = tebakBaru; tebakBaru();
+
+// 3. Pengurutan
+let deret, pilih, tukar, minimum;
+const terbalik = (d) => d.reduce((s, x, i) => s + d.slice(i + 1).filter((y) => y < x).length, 0);
+function deretBaru() { do { deret = [1, 2, 3, 4, 5, 6].map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); minimum = terbalik(deret); } while (minimum < 4 || minimum > 10); pilih = -1; tukar = 0; klepon(); kabar(3, `Bisa selesai dalam ${minimum} kali tukar.`); }
+function klepon() { [...$('u-baris').children].forEach((b, i) => { b.style.width = b.style.height = 22 + deret[i] * 5 + 'px'; b.setAttribute('aria-label', `Tempat ${i + 1}, ukuran ${deret[i]}`); b.className = i === pilih ? 'pilih' : ''; b.setAttribute('aria-pressed', i === pilih); }); }
+for (let i = 0; i < 6; i++) { const b = document.createElement('button'); $('u-baris').append(b); b.onclick = () => {
+  if (terbalik(deret) === 0) return;
+  if (pilih >= 0 && Math.abs(pilih - i) === 1) {
+    [deret[i], deret[pilih]] = [deret[pilih], deret[i]]; pilih = -1; tukar++;
+    if (terbalik(deret) === 0) kabar(3, tukar === minimum ? `Terurut dalam ${tukar} kali tukar, tidak bisa lebih sedikit!` : `Terurut dalam ${tukar} kali tukar. Paling sedikit ${minimum}.`, true); else kabar(3, `${tukar} kali tukar.`);
+  } else pilih = pilih === i ? -1 : i;
+  klepon(); }; }
+$('u-lagi').onclick = deretBaru; deretBaru();
+
+// 4. Perulangan
+const nama = { maju: 'Maju', kiri: 'Belok kiri', kanan: 'Belok kanan' };
+let program = [], ulang = 1, jalan = false, robot, jejak;
+function robotAwal() { robot = { x: 0, y: 4, a: 0 }; jejak = new Set(['0,4']); }
+function papan() {
+  $('r-papan').innerHTML = Array.from({ length: 25 }, (_, i) => { const x = i % 5, y = (i - x) / 5; return `<div class="${x === 4 && y === 0 ? 'tuju' : jejak.has(x + ',' + y) ? 'lewat' : ''}">${robot.x === x && robot.y === y ? `<svg viewBox="0 0 10 10" style="transform:rotate(${robot.a * 90}deg)"><path d="M1 1l8 4-8 4 2-4z"/></svg>` : ''}</div>`; }).join('');
+  $('r-program').textContent = program.length ? program.map((p) => nama[p]).join(', ') : 'Belum ada perintah';
+  $('r-ulang').textContent = `Ulangi ${ulang} kali`;
+  for (const b of $('l4').querySelectorAll('.main button')) b.disabled = jalan;
+}
+function ubah(f) { if (jalan) return; f(); robotAwal(); papan(); }
+$('r-tombol').onclick = (e) => { const p = e.target.dataset.p; if (p) ubah(() => { if (p === 'hapus') program.pop(); else if (program.length < 4) program.push(p); else kabar(4, 'Hanya empat perintah. Hapus satu dulu.'); }); };
+$('r-kurang').onclick = () => ubah(() => { ulang = Math.max(1, ulang - 1); });
+$('r-tambah').onclick = () => ubah(() => { ulang = Math.min(6, ulang + 1); });
+$('r-jalan').onclick = async () => {
+  if (!program.length) return kabar(4, 'Pilih perintah dulu.');
+  jalan = true; robotAwal(); papan(); kabar(4, 'Robot berjalan.');
+  let akhir = 'Belum sampai. Coba ubah perintah atau pengulangannya.', benar = false;
+  luar: for (let u = 0; u < ulang; u++) for (const p of program) {
+    await new Promise((r) => setTimeout(r, 220));
+    if (p === 'kiri') robot.a = (robot.a + 3) % 4; else if (p === 'kanan') robot.a = (robot.a + 1) % 4;
+    else { const x = robot.x + [1, 0, -1, 0][robot.a], y = robot.y + [0, 1, 0, -1][robot.a]; if (x < 0 || x > 4 || y < 0 || y > 4) { akhir = 'Robot menabrak pinggir papan.'; break luar; } robot.x = x; robot.y = y; jejak.add(x + ',' + y); }
+    papan();
+    if (robot.x === 4 && robot.y === 0) { benar = true; akhir = `Sampai! ${program.length} perintah yang diulang menggantikan daftar yang panjang.`; break luar; }
+  }
+  jalan = false; papan(); kabar(4, akhir, benar);
+};
+robotAwal(); papan();
+
+// 5. Sandi geser
+const pesan = 'RASA PENASARAN ADALAH AWAL YANG BAIK', kunci = 3 + acak(20);
+const geser = (t, n) => t.replace(/[A-Z]/g, (h) => String.fromCharCode((h.charCodeAt(0) - 65 + n + 26) % 26 + 65));
+function sandi() { const n = +$('s-geser').value, t = geser(geser(pesan, kunci), -n); $('s-teks').textContent = t; $('s-nilai').textContent = n; kabar(5, t === pesan ? `Terbaca! Kuncinya ${kunci}.` : 'Belum terbaca.', t === pesan); }
+$('s-geser').oninput = sandi; sandi();
+</script>
+</body>
+</html>
